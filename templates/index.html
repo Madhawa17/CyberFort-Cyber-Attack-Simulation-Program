@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CyberFort — Stage 1 Lab</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <h1>CyberFort <span class="tag">Stage 1</span></h1>
+    <p class="sub">Detect and stop an ICMP flood against your own isolated target.
+      <a href="/vm">Stage 2 (real VMs) →</a></p>
+
+    <div id="start-panel">
+      <button id="start-btn">Start Lab</button>
+    </div>
+
+    <div id="lab-panel" class="hidden">
+      <div class="row">
+        <div class="stat"><span class="label">Elapsed</span><span id="elapsed">0:00</span></div>
+        <div class="stat"><span class="label">Score</span><span id="score">0</span></div>
+        <div class="stat"><span class="label">Attack</span><span id="attack-state">waiting</span></div>
+      </div>
+
+      <div id="banner" class="banner hidden">⚠ Attack is live — find the source IP and block it.</div>
+
+      <div class="stage-card">
+        <div class="stage-head">
+          <span id="stage-title">Loading stage…</span>
+          <span id="stage-status" class="pill">locked</span>
+        </div>
+        <p id="stage-hint" class="hint"></p>
+      </div>
+
+      <button id="stop-btn" class="secondary">Stop Lab</button>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

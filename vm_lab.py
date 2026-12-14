@@ -1,0 +1,222 @@
+"""
+CyberFort — VM lab orchestrator (Stage 2).
+
+Drives two VirtualBox VMs through VBoxManage to recreate the Stage 1 exercise
+on *real* machines instead of containers:
+
+    * attacker VM (Kali) floods the target with ICMP for a fixed time
+    * student blocks it with a Windows Firewall rule on the target VM
+    * a checker reads the target's firewall and awards points when the block
+      appears
+    * Stop Lab powers both VMs off and restores their clean snapshots
+
+All guest commands go through `VBoxManage guestcontrol`, so the only thing
+running on the host is VBoxManage itself — no SSH server or extra agent needed.
+
+The attack is fired ONLY after assert_isolated() confirms neither VM has a
+bridged or NAT adapter, so the flood cannot leave your machine.
+"""
+
+import subprocess
+import time
+
+from config import VBOXMANAGE, VM_LAB
+
+# Adapter types that would let traffic off the isolated lab network.
+_UNSAFE_NICS = {"bridged", "nat", "natnetwork"}
+
+
+class VMError(RuntimeError):
+    pass
+
+
+class NotIsolatedError(VMError):
+    """Raised instead of launching an attack when a VM can still reach out."""
+
+
+# ---------------------------------------------------------------------------
+# Low-level VBoxManage wrappers
+# ---------------------------------------------------------------------------
+
+def _vbox(*args: str, timeout: int = 60) -> subprocess.CompletedProcess:
+    """Run VBoxManage with the given args. Never raises on non-zero exit —
+    callers inspect returncode/stderr themselves."""
+    return subprocess.run(
+        [VBOXMANAGE, *args],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+
+
+def _vbox_ok(*args: str, timeout: int = 60) -> str:
+    proc = _vbox(*args, timeout=timeout)
+    if proc.returncode != 0:
+        raise VMError(
+            f"VBoxManage {' '.join(args)} failed ({proc.returncode}): "
+            f"{proc.stderr.strip() or proc.stdout.strip()}"
+        )
+    return proc.stdout
+
+
+def vm_exists(vm: str) -> bool:
+    out = _vbox("list", "vms").stdout
+    return f'"{vm}"' in out
+
+
+def vm_state(vm: str) -> str:
+    """Returns the raw VMState string, e.g. 'running', 'poweroff', 'saved'."""
+    proc = _vbox("showvminfo", vm, "--machinereadable")
+    for line in proc.stdout.splitlines():
+        if line.startswith("VMState="):
+            return line.split("=", 1)[1].strip().strip('"')
+    return "unknown"
+
+
+# ---------------------------------------------------------------------------
+# Safety: refuse to attack a VM that can reach the outside world
+# ---------------------------------------------------------------------------
+
+def nic_modes(vm: str) -> list[str]:
+    """Every configured NIC mode for the VM, lower-cased (e.g. ['hostonly'])."""
+    proc = _vbox("showvminfo", vm, "--machinereadable")
+    modes = []
+    for line in proc.stdout.splitlines():
+        # lines look like:  nic1="hostonly"
+        if line.startswith("nic") and "=" in line:
+            key, val = line.split("=", 1)
+            if key[3:].isdigit():
+                val = val.strip().strip('"').lower()
+                if val and val != "none":
+                    modes.append(val)
+    return modes
+
+
+def assert_isolated(vm: str) -> None:
+    """Raise NotIsolatedError if the VM has any adapter that could carry the
+    flood off the host-only network. This is the hard safety gate — the attack
+    is never launched unless both VMs pass it."""
+    bad = [m for m in nic_modes(vm) if m in _UNSAFE_NICS]
+    if bad:
+        raise NotIsolatedError(
+            f"VM '{vm}' has non-isolated network adapter(s): {', '.join(bad)}. "
+            f"Switch it to a host-only (or internal) network before running "
+            f"the lab — see README. Refusing to launch the attack."
+        )
+
+
+# ---------------------------------------------------------------------------
+# Power control
+# ---------------------------------------------------------------------------
+
+def start_vm(vm: str, mode: str = "gui") -> None:
+    if vm_state(vm) == "running":
+        return
+    _vbox_ok("startvm", vm, "--type", mode, timeout=120)
+
+
+def poweroff_vm(vm: str) -> None:
+    if vm_state(vm) in ("poweroff", "aborted", "saved"):
+        return
+    _vbox("controlvm", vm, "poweroff", timeout=60)
+    # give VirtualBox a moment to release the lock before any restore
+    for _ in range(20):
+        if vm_state(vm) == "poweroff":
+            return
+        time.sleep(1)
+
+
+def restore_snapshot(vm: str, snapshot: str) -> None:
+    if not snapshot:
+        return
+    proc = _vbox("snapshot", vm, "restore", snapshot, timeout=120)
+    if proc.returncode != 0:
+        # not fatal — a missing snapshot shouldn't crash teardown
+        print(f"[vm_lab] restore {vm}/{snapshot}: {proc.stderr.strip()}")
+
+
+# ---------------------------------------------------------------------------
+# Guest command execution (VBoxManage guestcontrol)
+# ---------------------------------------------------------------------------
+
+def _guest_run(vm: str, user: str, password: str, exe: str, args: list[str],
+               timeout: int = 60) -> subprocess.CompletedProcess:
+    cmd = [
+        "guestcontrol", vm, "run",
+        "--username", user,
+        "--password", password,
+        "--exe", exe,
+        "--",
+        exe, *args,
+    ]
+    return _vbox(*cmd, timeout=timeout)
+
+
+def wait_for_guest(vm: str, user: str, password: str, is_windows: bool,
+                   wait_seconds: int) -> bool:
+    """Poll until a trivial guest command succeeds (Guest Additions up and
+    credentials accepted) or we run out of time."""
+    if is_windows:
+        exe, args = r"C:\Windows\System32\cmd.exe", ["/c", "echo", "ok"]
+    else:
+        exe, args = "/bin/echo", ["ok"]
+    deadline = time.time() + wait_seconds
+    while time.time() < deadline:
+        proc = _guest_run(vm, user, password, exe, args, timeout=20)
+        if proc.returncode == 0 and "ok" in proc.stdout:
+            return True
+        time.sleep(5)
+    return False
+
+
+# ---------------------------------------------------------------------------
+# The attack and the checker
+# ---------------------------------------------------------------------------
+
+def launch_attack() -> None:
+    """Fire a timeboxed ICMP flood from the Kali VM at the Windows target.
+    Both VMs must pass assert_isolated() first."""
+    cfg = VM_LAB
+    assert_isolated(cfg["attacker_vm"])
+    assert_isolated(cfg["target_vm"])
+
+    dur = cfg["attack_duration_seconds"]
+    target_ip = cfg["target_ip"]
+    # sudo -S reads the password from stdin; hping3 needs root for raw sockets.
+    # timeout kills the flood even if nothing else does.
+    flood = (
+        f"echo '{cfg['attacker_pass']}' | sudo -S "
+        f"timeout {dur} hping3 --icmp --flood {target_ip}"
+    )
+    # run detached-ish: we don't wait for the full duration, just kick it off
+    _guest_run(
+        cfg["attacker_vm"], cfg["attacker_user"], cfg["attacker_pass"],
+        "/bin/sh", ["-c", flood],
+        timeout=dur + 15,
+    )
+
+
+def check_firewall_block() -> bool:
+    """True once the Windows target has an enabled inbound firewall rule that
+    blocks the attacker's IP."""
+    cfg = VM_LAB
+    attacker_ip = cfg["attacker_ip"]
+    ps = (
+        "$ErrorActionPreference='SilentlyContinue';"
+        "Get-NetFirewallRule -Enabled True -Direction Inbound -Action Block |"
+        " Get-NetFirewallAddressFilter |"
+        f" Where-Object {{ $_.RemoteAddress -eq '{attacker_ip}' }} |"
+        " Measure-Object | ForEach-Object Count"
+    )
+    proc = _guest_run(
+        cfg["target_vm"], cfg["target_user"], cfg["target_pass"],
+        r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+        ["-NoProfile", "-Command", ps],
+        timeout=30,
+    )
+    if proc.returncode != 0:
+        return False
+    try:
+        return int(proc.stdout.strip() or "0") > 0
+    except ValueError:
+        return False

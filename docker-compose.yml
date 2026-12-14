@@ -1,0 +1,19 @@
+version: "3.9"
+
+# This compose file only BUILDS and TAGS the two lab images.
+# The Flask orchestrator (app.py) creates a fresh, isolated network +
+# container pair from these images for every student lab session —
+# that part has to be dynamic, so it is not expressed as compose services.
+#
+# Usage:
+#   docker-compose build
+#   python app.py
+
+services:
+  target:
+    build: ./target
+    image: cyberfort/target:latest
+
+  attacker:
+    build: ./attacker
+    image: cyberfort/attacker:latest
