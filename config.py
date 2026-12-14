@@ -31,41 +31,51 @@ VBOXMANAGE = _env(
 )
 
 VM_LAB = {
-    # ---- the two machines -------------------------------------------------
-    # Names must match `VBoxManage list vms` exactly (case-sensitive).
+    # ---- the target machine ----------------------------------------------
+    # The ONLY VM in the lab. Name must match `VBoxManage list vms` exactly.
     "target_vm": _env("CF_TARGET_VM", "windows-10 Clone"),
-    "attacker_vm": _env("CF_ATTACKER_VM", "kali_2"),
 
-    # Static IPs you assigned inside each guest, on the host-only subnet.
+    # Target IP on the host-only subnet. If the VM takes its address from the
+    # host-only DHCP server, the orchestrator auto-discovers it at spawn and
+    # this is just the fallback. Pin a static IP inside Windows to make it
+    # predictable.
     "target_ip": _env("CF_TARGET_IP", "192.168.56.20"),
-    "attacker_ip": _env("CF_ATTACKER_IP", "192.168.56.30"),
 
-    # ---- clean-state snapshots -------------------------------------------
-    # Taken in README step 1. Stop Lab restores these so every run is fresh.
-    # Leave blank ("") to skip restore (then the lab just powers the VMs off).
+    # ---- the attacker = THIS host ----------------------------------------
+    # There is no attacker VM. The CyberFort host (this PC) sits on the
+    # host-only network and launches the flood itself. This is the IP the
+    # student must block with Windows Firewall, and what the checker looks
+    # for in the target's firewall rules. It's the host-only adapter's IP.
+    "attacker_ip": _env("CF_ATTACKER_IP", "192.168.56.1"),
+
+    # ---- clean-state snapshot --------------------------------------------
+    # Stop Lab restores this so every run is fresh. Blank ("") = just power
+    # the VM off without restoring.
     "target_snapshot": _env("CF_TARGET_SNAPSHOT", "before-cyberfort"),
-    "attacker_snapshot": _env("CF_ATTACKER_SNAPSHOT", "before-cyberfort"),
 
     # ---- guest credentials, for VBoxManage guestcontrol ------------------
-    # These let the orchestrator run the attack inside Kali and read the
-    # firewall state inside Windows WITHOUT you typing anything in the VMs.
-    # They are credentials for your OWN disposable lab VMs, nothing else.
-    # Prefer setting them as env vars over editing this file:
-    #     setx CF_ATTACKER_PASS "..."   (then restart the terminal)
-    "attacker_user": _env("CF_ATTACKER_USER", "kali"),
-    "attacker_pass": _env("CF_ATTACKER_PASS", "kali"),
+    # Let the orchestrator read the firewall state inside Windows WITHOUT you
+    # typing in the VM. Credentials for your OWN disposable lab VM only.
+    # Prefer env vars over editing this file:
+    #     setx CF_TARGET_PASS "..."   (then restart the terminal)
     "target_user": _env("CF_TARGET_USER", "user"),
     "target_pass": _env("CF_TARGET_PASS", ""),
+
+    # ---- the attack (UDP packet flood from the host) ---------------------
+    # Windows' built-in ping can't flood, so the host floods with UDP packets
+    # (no admin, no extra tools). Visible as inbound traffic on the target.
+    "attack_port": int(_env("CF_ATTACK_PORT", "80")),
+    "attack_threads": int(_env("CF_ATTACK_THREADS", "16")),
 
     # ---- timing (mirrors the Stage 1 container lab) ----------------------
     "attack_delay_seconds": int(_env("CF_ATTACK_DELAY", "120")),
     "attack_duration_seconds": int(_env("CF_ATTACK_DURATION", "90")),
     "lab_time_limit_minutes": int(_env("CF_LAB_LIMIT", "30")),
-    "boot_wait_seconds": int(_env("CF_BOOT_WAIT", "60")),
+    "boot_wait_seconds": int(_env("CF_BOOT_WAIT", "90")),
     "checker_poll_seconds": int(_env("CF_POLL", "5")),
 
-    # How we start the VMs: "headless" (no window) or "gui" (shows the VM
-    # window so you can watch / use the desktop). "gui" is nicer for a demo.
+    # How we start the VM: "headless" (no window) or "gui" (shows the desktop,
+    # nicer for a demo and lets the student watch the traffic spike).
     "launch_mode": _env("CF_LAUNCH_MODE", "gui"),
 }
 

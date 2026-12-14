@@ -83,62 +83,58 @@ cyberfort-stage1/
 
 The Range runs challenges on real machines instead of containers, driven
 through `VBoxManage`, at `http://localhost:5000/range`. The Stage 1 container
-lab is unchanged and still lives at `/`. There are two kinds of **box**:
+lab is unchanged and still lives at `/`.
 
-- **offense** — you break into the Windows target from your Kali box and read
-  two flag files planted fresh at spawn (`user.txt`, `root.txt`). You paste the
-  flag strings into the portal; it verifies them and marks the box **owned**.
-  The *way in* (an exposed share, weak RDP creds, an unpatched service…) is
-  something you set up inside the target VM — the engine plants/verifies flags
-  and boots/stops the VMs; it does not create the vulnerability for you.
-- **defense** — the target comes under a live, timeboxed ICMP flood from the
-  range's Kali box; you block the source with Windows Firewall before the timer
-  runs out. A checker reads the target's firewall and marks the box **held**.
+**The lab is Windows-only.** One VM (the Windows target) is defended; there is
+no attacker VM. The **CyberFort host itself** (this PC, on the host-only
+network) launches the attack:
 
-Add more boxes by appending to `BOXES` in `boxes.py` — the portal and engine
-pick them up automatically.
+- The student spawns the **Bulwark** box → the Windows VM boots.
+- A couple of minutes later the host starts a **timeboxed UDP packet flood** at
+  the VM. The student sees the inbound traffic spike (Task Manager → Performance
+  → Ethernet).
+- The student blocks the attacker's IP (`192.168.56.1`, the host) with a Windows
+  Firewall rule. A checker reads the target's firewall via `guestcontrol` and
+  marks the box **held** the moment that rule exists.
+- The flood self-stops after its timebox; **Stop & reset box** powers the VM
+  off and restores the clean snapshot.
 
-**Files:** `config.py` (your VM names/IPs/credentials — the one place to edit),
-`boxes.py` (the catalog), `vm_lab.py` (VBoxManage orchestration + the isolation
-safety gate + flag planting), `templates/range.html`, `static/range.js`.
+Add more boxes by appending to `BOXES` in `boxes.py`.
 
-### One-time VM setup (do this with both VMs powered OFF)
+**Files:** `config.py` (your VM name/IP/credentials — the one place to edit),
+`boxes.py` (the catalog), `vm_lab.py` (VBoxManage orchestration, the isolation
+safety gate, and the host flood), `templates/range.html`, `static/range.js`.
 
-1. **Snapshots** so you can undo everything:
-   ```powershell
-   & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" snapshot "windows-10 Clone" take "before-cyberfort"
-   & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" snapshot "kali_2" take "before-cyberfort"
-   ```
-2. **Isolate both VMs** onto the host-only network (removes internet — this is
-   the whole point, and `vm_lab.py` refuses to attack a VM that still has a
-   bridged/NAT adapter):
+### One-time VM setup (do this with the VM powered OFF)
+
+1. **Isolate the Windows VM** onto the host-only network, then **snapshot it
+   while isolated** (order matters — a snapshot taken before isolating reverts
+   the VM to NAT on every restore):
    ```powershell
    & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" modifyvm "windows-10 Clone" --nic1 hostonly --host-only-adapter1 "VirtualBox Host-Only Ethernet Adapter" --nic2 none
-   & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" modifyvm "kali_2" --nic1 hostonly --host-only-adapter1 "VirtualBox Host-Only Ethernet Adapter"
+   & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" snapshot "windows-10 Clone" take "before-cyberfort"
    ```
-   Also remove the shared `Downloads` folder under each VM's **Settings → Shared Folders**.
-3. **Static IPs inside each guest** (host-only subnet is `192.168.56.0/24`):
-   - Windows (admin PowerShell): `New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 192.168.56.20 -PrefixLength 24`
-   - Kali: `sudo ip addr add 192.168.56.30/24 dev eth0`
-4. **Guest Additions** must be installed (they already are: Kali 7.0.14,
-   Windows 7.2.10) — the orchestrator runs commands inside the guests through
-   `guestcontrol`, so no SSH server is needed.
+   `vm_lab.py` refuses to launch the flood if the target still has a
+   bridged/NAT adapter.
+2. **Networking inside Windows:** the host-only network has a DHCP server, so
+   the VM gets a `192.168.56.x` address automatically and the orchestrator
+   discovers it at spawn. To pin it, set a static IP in an admin PowerShell:
+   `New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 192.168.56.20 -PrefixLength 24`.
+3. **Guest Additions** must be installed in Windows (it is: 7.2.10) — the
+   checker reads the firewall through `guestcontrol`.
 
 ### Credentials
 
-`vm_lab.py` runs the attack inside Kali and reads the firewall inside Windows
-using each guest's own login. Set them as environment variables (preferred) or
-edit `config.py`:
+The orchestrator reads the Windows firewall using the VM's own login. Set it as
+environment variables (preferred) or edit `config.py`:
 
 ```powershell
-setx CF_ATTACKER_USER "kali"
-setx CF_ATTACKER_PASS "your-kali-password"
-setx CF_TARGET_USER   "your-windows-username"
-setx CF_TARGET_PASS   "your-windows-password"
+setx CF_TARGET_USER "your-windows-username"
+setx CF_TARGET_PASS "your-windows-password"
 ```
 
-These are logins for your own disposable lab VMs only. The Kali flood needs
-root, so the attacker account must be able to `sudo`.
+A login for your own disposable lab VM only. `setx` only affects new processes,
+so start the server from a fresh terminal (or launch it with the vars set).
 
 ### Run it
 
@@ -146,23 +142,18 @@ root, so the attacker account must be able to `sudo`.
 python app.py
 ```
 
-Open `http://localhost:5000/range` and pick a box:
+Open `http://localhost:5000/range`, spawn **Bulwark**, wait for the flood, then
+on the Windows VM block the attacker in an admin PowerShell:
 
-- **Redoubt (offense):** the target boots and two flags are planted on it. Get
-  in from Kali, read `C:\Users\<user>\Desktop\user.txt` and `C:\CyberFort\root.txt`,
-  and paste each `CF{…}` string into the portal to score and **own** the box.
-- **Bulwark (defense):** the ICMP flood fires after ~2 minutes; add an inbound
-  block rule for `192.168.56.30` on the Windows box to **hold** it:
-  ```powershell
-  New-NetFirewallRule -DisplayName "Block attacker" -Direction Inbound -RemoteAddress 192.168.56.30 -Action Block
-  ```
+```powershell
+New-NetFirewallRule -DisplayName "Block attacker" -Direction Inbound -RemoteAddress 192.168.56.1 -Action Block
+```
 
-**Stop & reset box** powers the VMs off and restores the `before-cyberfort`
-snapshots, so every run starts clean. A box also auto-stops after 30 minutes.
-Only one box runs at a time (the VMs are a shared physical resource).
+The box flips to **held** within a few seconds. A box auto-stops after 30
+minutes, and only one runs at a time.
 
-> Your host has 12 GB RAM; the two VMs are configured for ~6 GB combined. Close
-> Docker Desktop and other heavy apps while the VM lab runs.
+> Your host has 12 GB RAM; the Windows VM uses ~4 GB. Close Docker Desktop and
+> other heavy apps while the lab runs.
 
 ## Extending this to Stage 2 / Stage 3
 

@@ -18,8 +18,11 @@ bridged or NAT adapter, so the flood cannot leave your machine.
 """
 
 import ntpath
+import os
+import re
 import secrets
 import subprocess
+import sys
 import time
 
 from config import VBOXMANAGE, VM_LAB
@@ -41,14 +44,22 @@ class NotIsolatedError(VMError):
 # ---------------------------------------------------------------------------
 
 def _vbox(*args: str, timeout: int = 60) -> subprocess.CompletedProcess:
-    """Run VBoxManage with the given args. Never raises on non-zero exit —
-    callers inspect returncode/stderr themselves."""
-    return subprocess.run(
-        [VBOXMANAGE, *args],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
+    """Run VBoxManage with the given args. Never raises — on a non-zero exit
+    or a timeout, callers inspect returncode/stderr themselves. (guestcontrol
+    can hang when no user is logged into the guest, so a timeout must not crash
+    the orchestrator.)"""
+    try:
+        return subprocess.run(
+            [VBOXMANAGE, *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(
+            args=[VBOXMANAGE, *args], returncode=124,
+            stdout="", stderr=f"VBoxManage timed out after {timeout}s",
+        )
 
 
 def _vbox_ok(*args: str, timeout: int = 60) -> str:
@@ -175,27 +186,51 @@ def wait_for_guest(vm: str, user: str, password: str, is_windows: bool,
 # The attack and the checker
 # ---------------------------------------------------------------------------
 
-def launch_attack() -> None:
-    """Fire a timeboxed ICMP flood from the Kali VM at the Windows target.
-    Both VMs must pass assert_isolated() first."""
-    cfg = VM_LAB
-    assert_isolated(cfg["attacker_vm"])
-    assert_isolated(cfg["target_vm"])
+_attack_proc = None  # subprocess.Popen of the currently running flood
 
-    dur = cfg["attack_duration_seconds"]
-    target_ip = cfg["target_ip"]
-    # sudo -S reads the password from stdin; hping3 needs root for raw sockets.
-    # timeout kills the flood even if nothing else does.
-    flood = (
-        f"echo '{cfg['attacker_pass']}' | sudo -S "
-        f"timeout {dur} hping3 --icmp --flood {target_ip}"
-    )
-    # run detached-ish: we don't wait for the full duration, just kick it off
-    _guest_run(
-        cfg["attacker_vm"], cfg["attacker_user"], cfg["attacker_pass"],
-        "/bin/sh", ["-c", flood],
-        timeout=dur + 15,
-    )
+
+def get_host_only_ip(vm: str):
+    """The target's current 192.168.56.x address, read from Guest Additions
+    (no credentials needed). Returns None if not reported yet."""
+    proc = _vbox("guestproperty", "enumerate", vm, timeout=20)
+    best = None
+    for line in proc.stdout.splitlines():
+        m = re.search(r"GuestInfo/Net/\d+/V4/IP\s*=\s*'(192\.168\.56\.\d+)'", line)
+        if m:
+            best = m.group(1)
+    return best
+
+
+def launch_attack(target_ip: str) -> None:
+    """Start a timeboxed UDP packet flood from THIS host at target_ip, over the
+    host-only network, as a SEPARATE PROCESS (flood.py) so it can never starve
+    or crash the web server. There is no attacker VM. The target must pass
+    assert_isolated() first, so the flood can never leave the host-only net.
+    The flood self-stops after attack_duration_seconds; stop_attack() ends it
+    early."""
+    global _attack_proc
+    assert_isolated(VM_LAB["target_vm"])
+    stop_attack()  # end any previous flood first
+
+    cfg = VM_LAB
+    flood_py = os.path.join(os.path.dirname(os.path.abspath(__file__)), "flood.py")
+    _attack_proc = subprocess.Popen([
+        sys.executable, flood_py,
+        target_ip, str(cfg["attack_port"]),
+        str(cfg["attack_duration_seconds"]), str(max(1, cfg["attack_threads"])),
+    ])
+
+
+def stop_attack() -> None:
+    """Terminate the running flood process, if any."""
+    global _attack_proc
+    if _attack_proc is not None:
+        try:
+            if _attack_proc.poll() is None:
+                _attack_proc.terminate()
+        except Exception:
+            pass
+        _attack_proc = None
 
 
 # ---------------------------------------------------------------------------

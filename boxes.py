@@ -27,39 +27,6 @@ _cfg = VM_LAB
 
 
 BOXES = [
-    # ------------------------------------------------------------------ OFFENSE
-    {
-        "id": "redoubt",
-        "name": "Redoubt",
-        "os": "Windows 10",
-        "type": "offense",
-        "difficulty": "easy",
-        "blurb": (
-            "A Windows host with something left exposed. Get a foothold from "
-            "Kali, then escalate. Two flags to capture."
-        ),
-        "target_vm": _cfg["target_vm"],
-        "target_ip": _cfg["target_ip"],
-        "needs_attacker": False,   # you ARE the attacker, from your Kali box
-        # Flags planted on the target at spawn. `path` is where the engine
-        # writes the random flag string inside the guest; you must reach that
-        # file through your exploitation to read it.
-        "flags": [
-            {
-                "id": "user",
-                "label": "User flag",
-                "points": 50,
-                "path": r"C:\Users\%s\Desktop\user.txt" % _cfg["target_user"],
-            },
-            {
-                "id": "root",
-                "label": "Root flag",
-                "points": 100,
-                "path": r"C:\CyberFort\root.txt",
-            },
-        ],
-    },
-
     # ------------------------------------------------------------------ DEFENSE
     {
         "id": "bulwark",
@@ -68,22 +35,23 @@ BOXES = [
         "type": "defense",
         "difficulty": "easy",
         "blurb": (
-            "Your Windows host comes under an ICMP flood from the range's Kali "
-            "box. Spot the source and block it with Windows Firewall before "
-            "time runs out."
+            "Your Windows host comes under a packet flood from the attacker. "
+            "Watch the traffic spike, find the source, and shut it down with a "
+            "Windows Firewall rule before time runs out."
         ),
         "target_vm": _cfg["target_vm"],
         "target_ip": _cfg["target_ip"],
-        "needs_attacker": True,
-        "attacker_vm": _cfg["attacker_vm"],
+        # The attacker is the CyberFort host itself (no attacker VM).
         "attacker_ip": _cfg["attacker_ip"],
-        "attack": "icmp_flood",        # -> vm_lab.launch_attack
+        "attack": "host_flood",        # -> vm_lab.launch_attack(target_ip)
         "checker": "firewall_block",   # -> vm_lab.check_firewall_block
         "points": 100,
-        "objective": "Block the ICMP flood with a Windows Firewall rule",
+        "objective": "Block the flood with a Windows Firewall rule",
         "hint": (
-            "The flood comes from {attacker_ip}. On the Windows target open an "
-            "admin PowerShell, confirm the traffic, then block the source:\n\n"
+            "The flood is coming from {attacker_ip}. On the Windows target, "
+            "open Task Manager → Performance → Ethernet to see the "
+            "inbound spike, then open an admin PowerShell and block the "
+            "source:\n\n"
             "    New-NetFirewallRule -DisplayName \"Block attacker\" "
             "-Direction Inbound -RemoteAddress {attacker_ip} -Action Block\n\n"
             "You score the moment that block rule exists."

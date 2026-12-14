@@ -46,7 +46,10 @@ except Exception as _docker_exc:  # ImportError, or daemon not reachable
     print(f"[app] Docker unavailable, container lab disabled: {_docker_exc}")
 
 app = Flask(__name__)
-scheduler = BackgroundScheduler()
+# Schedule in UTC: run_date values are built from datetime.utcnow(), so the
+# scheduler's timezone must be UTC or (on a non-UTC host) every job is read as
+# a local time in the past and dropped as "missed".
+scheduler = BackgroundScheduler(timezone="UTC")
 scheduler.start()
 
 # ---------------------------------------------------------------------------
@@ -303,7 +306,7 @@ def _range_reset():
     RANGE.update(
         active=False, box_id=None, box_type=None, status="idle",
         message="", started_at=None, score=0, attack_live=False,
-        flags={}, _flag_values={}, objective=None,
+        flags={}, _flag_values={}, objective=None, target_runtime_ip=None,
     )
 
 
@@ -311,26 +314,22 @@ _range_reset()
 
 
 def _vms_for(box: dict) -> list[str]:
-    """Which VMs this box needs powered on: always the target, plus the Kali
-    console (used as the automated attacker on defense boxes, and as the
-    student's attack box on offense boxes)."""
-    vms = [box["target_vm"]]
-    attacker = box.get("attacker_vm") or config.VM_LAB["attacker_vm"]
-    if attacker and attacker not in vms:
-        vms.append(attacker)
-    return vms
+    """The VMs this box needs powered on. The attacker is the CyberFort host
+    itself, so only the target VM is ever booted."""
+    return [box["target_vm"]]
 
 
 def _range_launch_attack():
     if not RANGE["active"] or RANGE["box_type"] != "defense":
         return
     try:
-        vm_lab.launch_attack()
+        target_ip = RANGE.get("target_runtime_ip") or config.VM_LAB["target_ip"]
+        vm_lab.launch_attack(target_ip)
         RANGE["attack_live"] = True
         dur = config.VM_LAB["attack_duration_seconds"]
         scheduler.add_job(
             _range_mark_attack_done, "date",
-            run_date=datetime.utcnow() + timedelta(seconds=dur + 5),
+            run_date=datetime.utcnow() + timedelta(seconds=dur),
         )
     except vm_lab.NotIsolatedError as exc:
         RANGE["status"] = "error"
@@ -340,6 +339,7 @@ def _range_launch_attack():
 
 
 def _range_mark_attack_done():
+    vm_lab.stop_attack()
     RANGE["attack_live"] = False
 
 
@@ -378,13 +378,12 @@ def _range_boot(box_id: str):
         for vm in vms:
             vm_lab.start_vm(vm, cfg["launch_mode"])
 
-        RANGE["message"] = "Waiting for the target to come up…"
-        vm_lab.wait_for_guest(
-            box["target_vm"], cfg["target_user"], cfg["target_pass"],
-            is_windows=True, wait_seconds=cfg["boot_wait_seconds"],
-        )
-
         if box["type"] == "offense":
+            RANGE["message"] = "Waiting for the target to come up…"
+            vm_lab.wait_for_guest(
+                box["target_vm"], cfg["target_user"], cfg["target_pass"],
+                is_windows=True, wait_seconds=cfg["boot_wait_seconds"],
+            )
             RANGE["message"] = "Planting flags…"
             values = vm_lab.plant_flags(box)
             RANGE["_flag_values"] = values
@@ -398,7 +397,15 @@ def _range_boot(box_id: str):
                 f"Box is live at {box['target_ip']}. Break in from Kali and "
                 f"capture the flags."
             )
-        else:  # defense
+        else:  # defense — the flood is host-side, so don't block on the guest
+            RANGE["message"] = "Finding the target on the network…"
+            ip = None
+            for _ in range(12):
+                ip = vm_lab.get_host_only_ip(box["target_vm"])
+                if ip:
+                    break
+                time.sleep(5)
+            RANGE["target_runtime_ip"] = ip or box["target_ip"]
             RANGE["objective"] = {
                 "text": box["objective"],
                 "points": box["points"],
@@ -406,7 +413,11 @@ def _range_boot(box_id: str):
                 "hint": box["hint"].format(attacker_ip=box["attacker_ip"]),
             }
             RANGE["status"] = "running"
-            RANGE["message"] = "Box is live — the attack will start shortly."
+            RANGE["message"] = (
+                f"Box is live at {RANGE['target_runtime_ip']} — the attack "
+                f"will start shortly. Log into the Windows VM so your defense "
+                f"can be scored."
+            )
             scheduler.add_job(
                 _range_launch_attack, "date",
                 run_date=datetime.utcnow()
@@ -437,11 +448,9 @@ def _range_stop():
     RANGE["active"] = False
     RANGE["status"] = "stopping"
     RANGE["attack_live"] = False
-    snaps = {
-        cfg["target_vm"]: cfg["target_snapshot"],
-        cfg["attacker_vm"]: cfg["attacker_snapshot"],
-    }
-    for vm in (_vms_for(box) if box else [cfg["target_vm"], cfg["attacker_vm"]]):
+    vm_lab.stop_attack()  # end the host flood if it's still running
+    snaps = {cfg["target_vm"]: cfg["target_snapshot"]}
+    for vm in (_vms_for(box) if box else [cfg["target_vm"]]):
         try:
             vm_lab.poweroff_vm(vm)
             vm_lab.restore_snapshot(vm, snaps.get(vm, ""))
@@ -559,4 +568,5 @@ def range_stop_route():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    # threaded so status polls stay responsive while a box is running
+    app.run(debug=True, port=5000, threaded=True)
