@@ -69,18 +69,5 @@ VM_LAB = {
     "launch_mode": _env("CF_LAUNCH_MODE", "gui"),
 }
 
-VM_STAGE = {
-    "number": 1,
-    "title": "Detect and block the ICMP flood (Windows target)",
-    "hint": (
-        "In a minute or two your Windows target comes under an ICMP flood "
-        "from the Kali box at {attacker_ip}. On the Windows VM open an admin "
-        "PowerShell and confirm the flood (e.g. look at Resource Monitor, or "
-        "run `Get-NetAdapterStatistics`). Then block the attacker with a "
-        "firewall rule:\n\n"
-        "    New-NetFirewallRule -DisplayName \"Block attacker\" "
-        "-Direction Inbound -RemoteAddress {attacker_ip} -Action Block\n\n"
-        "The checker awards the points the moment that block rule exists."
-    ),
-    "points": 100,
-}
+# The challenge catalog lives in boxes.py — it references the VM names, IPs and
+# credentials above, so this file stays the one place to describe your machines.

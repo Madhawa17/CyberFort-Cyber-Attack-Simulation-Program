@@ -43,3 +43,19 @@ button.secondary { background: #3a3f4b; }
 .sub a { color: #6ea2ff; text-decoration: none; }
 .sub a:hover { text-decoration: underline; }
 .meta { color: #9aa0ab; font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+.muted { color: #9aa0ab; font-weight: 400; font-size: 13px; }
+.box-card { margin-bottom: 14px; }
+.box-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.box-foot button { margin-top: 0; padding: 7px 16px; font-size: 14px; }
+.pill.type-offense { background: #8a2d2d; }
+.pill.type-defense { background: #1f5a7a; }
+
+.flag-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid #262a33; }
+.flag-row:first-child { border-top: none; }
+.flag-submit { display: flex; gap: 8px; margin-top: 14px; }
+.flag-submit input {
+  flex: 1; background: #0f1115; border: 1px solid #343a46; color: #e6e6e6;
+  border-radius: 8px; padding: 9px 12px; font-size: 14px; font-family: monospace;
+}
+.flag-submit button { margin-top: 0; }

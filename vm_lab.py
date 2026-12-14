@@ -17,6 +17,8 @@ The attack is fired ONLY after assert_isolated() confirms neither VM has a
 bridged or NAT adapter, so the flood cannot leave your machine.
 """
 
+import ntpath
+import secrets
 import subprocess
 import time
 
@@ -194,6 +196,51 @@ def launch_attack() -> None:
         "/bin/sh", ["-c", flood],
         timeout=dur + 15,
     )
+
+
+# ---------------------------------------------------------------------------
+# Flags (offense boxes): generate a random string and plant it on the target
+# ---------------------------------------------------------------------------
+
+def generate_flag() -> str:
+    """A fresh, unguessable flag string, e.g. CF{3f9a...}."""
+    return "CF{" + secrets.token_hex(16) + "}"
+
+
+def write_windows_file(path: str, content: str) -> subprocess.CompletedProcess:
+    """Write `content` to `path` inside the Windows target via guestcontrol,
+    creating the parent directory. Used to plant flag files."""
+    cfg = VM_LAB
+    parent = ntpath.dirname(path)
+    # Single-quote the values for PowerShell; our flags/paths contain no quotes.
+    ps = (
+        f"$d='{parent}'; if($d){{ New-Item -ItemType Directory -Force -Path $d "
+        f"| Out-Null }}; Set-Content -Path '{path}' -Value '{content}' "
+        f"-NoNewline -Encoding ascii"
+    )
+    return _guest_run(
+        cfg["target_vm"], cfg["target_user"], cfg["target_pass"],
+        r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+        ["-NoProfile", "-Command", ps],
+        timeout=30,
+    )
+
+
+def plant_flags(box: dict) -> dict:
+    """Generate a flag for each flag slot on an offense box and write it onto
+    the target. Returns {flag_id: flag_string} so the engine can verify
+    submissions against it. Raises VMError if a flag can't be written."""
+    planted = {}
+    for flag in box["flags"]:
+        value = generate_flag()
+        proc = write_windows_file(flag["path"], value)
+        if proc.returncode != 0:
+            raise VMError(
+                f"could not plant '{flag['id']}' flag at {flag['path']}: "
+                f"{proc.stderr.strip() or proc.stdout.strip()}"
+            )
+        planted[flag["id"]] = value
+    return planted
 
 
 def check_firewall_block() -> bool:

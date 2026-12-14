@@ -284,187 +284,277 @@ def stop_lab(lab_id):
 
 
 # ===========================================================================
-# Stage 2 — VM-backed lab (VirtualBox). Independent of the Docker lab above.
-# Only one VM lab runs at a time: the two VMs are a shared physical resource.
+# The Range — HackTheBox-style VM engine (VirtualBox).
+# Boxes come from boxes.py; two types:
+#   offense  -> break into the target from Kali, read planted flags, submit them
+#   defense  -> hold the target under a live attack until you mitigate it
+# One box runs at a time (the VMs are a shared physical resource).
 # ===========================================================================
 
-VM_LAB_STATE = {
-    "active": False,
-    "status": "idle",          # idle | booting | running | stopping | error
-    "message": "",
-    "started_at": None,
-    "attack_live": False,
-    "score": 0,
-    "stage": None,
-}
-_vm_lock = threading.Lock()
+import boxes  # noqa: E402  (kept next to the engine that uses it)
+from flask import redirect, request  # noqa: E402
+
+RANGE = {}
+_range_lock = threading.Lock()
 
 
-def _reset_vm_state():
-    VM_LAB_STATE.update(
-        active=False, status="idle", message="", started_at=None,
-        attack_live=False, score=0, stage=None,
+def _range_reset():
+    RANGE.clear()
+    RANGE.update(
+        active=False, box_id=None, box_type=None, status="idle",
+        message="", started_at=None, score=0, attack_live=False,
+        flags={}, _flag_values={}, objective=None,
     )
 
 
-def _vm_launch_attack():
-    if not VM_LAB_STATE["active"]:
+_range_reset()
+
+
+def _vms_for(box: dict) -> list[str]:
+    """Which VMs this box needs powered on: always the target, plus the Kali
+    console (used as the automated attacker on defense boxes, and as the
+    student's attack box on offense boxes)."""
+    vms = [box["target_vm"]]
+    attacker = box.get("attacker_vm") or config.VM_LAB["attacker_vm"]
+    if attacker and attacker not in vms:
+        vms.append(attacker)
+    return vms
+
+
+def _range_launch_attack():
+    if not RANGE["active"] or RANGE["box_type"] != "defense":
         return
     try:
         vm_lab.launch_attack()
-        VM_LAB_STATE["attack_live"] = True
+        RANGE["attack_live"] = True
         dur = config.VM_LAB["attack_duration_seconds"]
         scheduler.add_job(
-            _vm_mark_attack_done, "date",
+            _range_mark_attack_done, "date",
             run_date=datetime.utcnow() + timedelta(seconds=dur + 5),
         )
     except vm_lab.NotIsolatedError as exc:
-        VM_LAB_STATE["status"] = "error"
-        VM_LAB_STATE["message"] = str(exc)
+        RANGE["status"] = "error"
+        RANGE["message"] = str(exc)
     except Exception as exc:
-        VM_LAB_STATE["message"] = f"attack failed to launch: {exc}"
+        RANGE["message"] = f"attack failed to launch: {exc}"
 
 
-def _vm_mark_attack_done():
-    VM_LAB_STATE["attack_live"] = False
+def _range_mark_attack_done():
+    RANGE["attack_live"] = False
 
 
-def _vm_checker_loop():
+def _range_defense_checker():
     poll = config.VM_LAB["checker_poll_seconds"]
-    while VM_LAB_STATE["active"] and VM_LAB_STATE["stage"]["status"] != "solved":
+    checkers = {"firewall_block": vm_lab.check_firewall_block}
+    box = boxes.BOX_BY_ID.get(RANGE["box_id"]) or {}
+    check = checkers.get(box.get("checker"))
+    if not check:
+        return
+    while RANGE["active"] and RANGE["objective"] and RANGE["objective"]["status"] != "solved":
         try:
-            if vm_lab.check_firewall_block():
-                VM_LAB_STATE["stage"]["status"] = "solved"
-                VM_LAB_STATE["score"] += VM_LAB_STATE["stage"]["points"]
+            if check():
+                RANGE["objective"]["status"] = "solved"
+                RANGE["score"] += RANGE["objective"]["points"]
+                RANGE["message"] = "Mitigation detected — box held!"
                 break
         except Exception as exc:
-            print(f"[vm_checker] {exc}")
+            print(f"[range:checker] {exc}")
         time.sleep(poll)
 
 
-def _vm_boot_and_arm():
-    """Runs in a worker thread: safety-check, boot both VMs, wait for guests,
-    then schedule the attack and start the checker."""
+def _range_boot(box_id: str):
+    """Worker thread: safety-check, boot the VMs, then arm the box."""
     cfg = config.VM_LAB
+    box = boxes.BOX_BY_ID[box_id]
     try:
-        for vm in (cfg["target_vm"], cfg["attacker_vm"]):
+        vms = _vms_for(box)
+        for vm in vms:
             if not vm_lab.vm_exists(vm):
                 raise vm_lab.VMError(f"VM '{vm}' not found in VirtualBox.")
             vm_lab.assert_isolated(vm)  # hard gate before anything powers on
 
-        VM_LAB_STATE["status"] = "booting"
-        VM_LAB_STATE["message"] = "Starting VMs…"
-        vm_lab.start_vm(cfg["target_vm"], cfg["launch_mode"])
-        vm_lab.start_vm(cfg["attacker_vm"], cfg["launch_mode"])
+        RANGE["status"] = "booting"
+        RANGE["message"] = "Starting VMs…"
+        for vm in vms:
+            vm_lab.start_vm(vm, cfg["launch_mode"])
 
-        VM_LAB_STATE["message"] = "Waiting for guests to come up…"
+        RANGE["message"] = "Waiting for the target to come up…"
         vm_lab.wait_for_guest(
-            cfg["attacker_vm"], cfg["attacker_user"], cfg["attacker_pass"],
-            is_windows=False, wait_seconds=cfg["boot_wait_seconds"],
+            box["target_vm"], cfg["target_user"], cfg["target_pass"],
+            is_windows=True, wait_seconds=cfg["boot_wait_seconds"],
         )
 
-        VM_LAB_STATE["status"] = "running"
-        VM_LAB_STATE["message"] = "Lab running — the flood will start shortly."
+        if box["type"] == "offense":
+            RANGE["message"] = "Planting flags…"
+            values = vm_lab.plant_flags(box)
+            RANGE["_flag_values"] = values
+            RANGE["flags"] = {
+                f["id"]: {"captured": False, "points": f["points"],
+                          "label": f["label"]}
+                for f in box["flags"]
+            }
+            RANGE["status"] = "running"
+            RANGE["message"] = (
+                f"Box is live at {box['target_ip']}. Break in from Kali and "
+                f"capture the flags."
+            )
+        else:  # defense
+            RANGE["objective"] = {
+                "text": box["objective"],
+                "points": box["points"],
+                "status": "active",
+                "hint": box["hint"].format(attacker_ip=box["attacker_ip"]),
+            }
+            RANGE["status"] = "running"
+            RANGE["message"] = "Box is live — the attack will start shortly."
+            scheduler.add_job(
+                _range_launch_attack, "date",
+                run_date=datetime.utcnow()
+                + timedelta(seconds=cfg["attack_delay_seconds"]),
+            )
+            threading.Thread(target=_range_defense_checker, daemon=True).start()
+
         scheduler.add_job(
-            _vm_launch_attack, "date",
-            run_date=datetime.utcnow()
-            + timedelta(seconds=cfg["attack_delay_seconds"]),
-        )
-        scheduler.add_job(
-            _vm_stop, "date",
+            _range_stop, "date",
             run_date=datetime.utcnow()
             + timedelta(minutes=cfg["lab_time_limit_minutes"]),
         )
-        threading.Thread(target=_vm_checker_loop, daemon=True).start()
     except vm_lab.NotIsolatedError as exc:
-        VM_LAB_STATE["status"] = "error"
-        VM_LAB_STATE["message"] = str(exc)
-        VM_LAB_STATE["active"] = False
+        RANGE["status"] = "error"
+        RANGE["message"] = str(exc)
+        RANGE["active"] = False
     except Exception as exc:
-        VM_LAB_STATE["status"] = "error"
-        VM_LAB_STATE["message"] = f"failed to start VM lab: {exc}"
-        VM_LAB_STATE["active"] = False
+        RANGE["status"] = "error"
+        RANGE["message"] = f"failed to start box: {exc}"
+        RANGE["active"] = False
 
 
-def _vm_stop():
+def _range_stop():
     cfg = config.VM_LAB
-    if VM_LAB_STATE["status"] == "idle" and not VM_LAB_STATE["active"]:
+    if not RANGE.get("active") and RANGE.get("status") == "idle":
         return
-    VM_LAB_STATE["active"] = False
-    VM_LAB_STATE["status"] = "stopping"
-    VM_LAB_STATE["attack_live"] = False
-    for vm, snap in (
-        (cfg["attacker_vm"], cfg["attacker_snapshot"]),
-        (cfg["target_vm"], cfg["target_snapshot"]),
-    ):
+    box = boxes.BOX_BY_ID.get(RANGE.get("box_id")) or {}
+    RANGE["active"] = False
+    RANGE["status"] = "stopping"
+    RANGE["attack_live"] = False
+    snaps = {
+        cfg["target_vm"]: cfg["target_snapshot"],
+        cfg["attacker_vm"]: cfg["attacker_snapshot"],
+    }
+    for vm in (_vms_for(box) if box else [cfg["target_vm"], cfg["attacker_vm"]]):
         try:
             vm_lab.poweroff_vm(vm)
-            vm_lab.restore_snapshot(vm, snap)
+            vm_lab.restore_snapshot(vm, snaps.get(vm, ""))
         except Exception as exc:
-            print(f"[vm_stop] {vm}: {exc}")
-    _reset_vm_state()
+            print(f"[range:stop] {vm}: {exc}")
+    _range_reset()
+
+
+# ----------------------------------------------------------------- routes
+
+@app.route("/range")
+def range_index():
+    return render_template("range.html")
 
 
 @app.route("/vm")
-def vm_index():
-    return render_template("vm.html")
+def vm_redirect():
+    return redirect("/range")
 
 
-@app.route("/api/vmlab/start", methods=["POST"])
-def vm_start():
-    with _vm_lock:
-        if VM_LAB_STATE["active"]:
-            return jsonify({"error": "a VM lab is already running"}), 409
-        _reset_vm_state()
-        VM_LAB_STATE["active"] = True
-        VM_LAB_STATE["status"] = "booting"
-        VM_LAB_STATE["started_at"] = datetime.utcnow().isoformat()
-        cfg = config.VM_LAB
-        VM_LAB_STATE["stage"] = {
-            **config.VM_STAGE,
-            "status": "active",
-            "hint": config.VM_STAGE["hint"].format(attacker_ip=cfg["attacker_ip"]),
-        }
-    threading.Thread(target=_vm_boot_and_arm, daemon=True).start()
+@app.route("/api/range/boxes")
+def range_boxes():
+    return jsonify({
+        "boxes": [boxes.public_view(b) for b in boxes.BOXES],
+        "active_box_id": RANGE["box_id"] if RANGE["active"] else None,
+    })
+
+
+@app.route("/api/range/spawn", methods=["POST"])
+def range_spawn():
+    data = request.get_json(silent=True) or {}
+    box_id = data.get("box_id")
+    box = boxes.BOX_BY_ID.get(box_id)
+    if not box:
+        return jsonify({"error": "unknown box"}), 404
+    with _range_lock:
+        if RANGE["active"]:
+            return jsonify({"error": "a box is already running; stop it first"}), 409
+        _range_reset()
+        RANGE.update(
+            active=True, box_id=box_id, box_type=box["type"],
+            status="booting", started_at=datetime.utcnow().isoformat(),
+            message="Queued…",
+        )
+    threading.Thread(target=_range_boot, args=(box_id,), daemon=True).start()
     return jsonify({
         "status": "starting",
-        "attack_in_seconds": config.VM_LAB["attack_delay_seconds"],
+        "box_id": box_id,
         "lab_time_limit_minutes": config.VM_LAB["lab_time_limit_minutes"],
     })
 
 
-@app.route("/api/vmlab/status")
-def vm_status():
-    s = VM_LAB_STATE
+@app.route("/api/range/submit", methods=["POST"])
+def range_submit():
+    if not RANGE["active"] or RANGE["box_type"] != "offense":
+        return jsonify({"error": "no offense box running"}), 409
+    data = request.get_json(silent=True) or {}
+    submitted = (data.get("flag") or "").strip()
+    if not submitted:
+        return jsonify({"error": "empty flag"}), 400
+    for fid, value in RANGE["_flag_values"].items():
+        if submitted == value:
+            slot = RANGE["flags"][fid]
+            if slot["captured"]:
+                return jsonify({"result": "already", "flag_id": fid,
+                                "score": RANGE["score"]})
+            slot["captured"] = True
+            RANGE["score"] += slot["points"]
+            owned = all(f["captured"] for f in RANGE["flags"].values())
+            return jsonify({"result": "correct", "flag_id": fid,
+                            "points": slot["points"], "score": RANGE["score"],
+                            "owned": owned})
+    return jsonify({"result": "wrong", "score": RANGE["score"]})
+
+
+@app.route("/api/range/status")
+def range_status():
     elapsed = 0
-    if s["started_at"]:
+    if RANGE["started_at"]:
         elapsed = int((datetime.utcnow()
-                       - datetime.fromisoformat(s["started_at"])).total_seconds())
-    stage = None
-    if s["stage"]:
-        stage = {
-            "number": s["stage"]["number"],
-            "title": s["stage"]["title"],
-            "points": s["stage"]["points"],
-            "status": s["stage"]["status"],
-            "hint": s["stage"]["hint"] if s["stage"]["status"] in ("active", "solved") else None,
-        }
+                       - datetime.fromisoformat(RANGE["started_at"])).total_seconds())
+    box = boxes.BOX_BY_ID.get(RANGE["box_id"]) if RANGE["box_id"] else None
+    flags = None
+    if RANGE["box_type"] == "offense":
+        flags = [{"id": fid, "label": s["label"], "points": s["points"],
+                  "captured": s["captured"]}
+                 for fid, s in RANGE["flags"].items()]
     return jsonify({
-        "active": s["active"],
-        "status": s["status"],
-        "message": s["message"],
-        "elapsed_seconds": elapsed,
-        "attack_live": s["attack_live"],
-        "score": s["score"],
-        "stage": stage,
-        "target_ip": config.VM_LAB["target_ip"],
+        "active": RANGE["active"],
+        "status": RANGE["status"],
+        "message": RANGE["message"],
+        "box_id": RANGE["box_id"],
+        "box_name": box["name"] if box else None,
+        "box_type": RANGE["box_type"],
+        "target_ip": box["target_ip"] if box else config.VM_LAB["target_ip"],
         "attacker_ip": config.VM_LAB["attacker_ip"],
+        "elapsed_seconds": elapsed,
+        "time_limit_minutes": config.VM_LAB["lab_time_limit_minutes"],
+        "score": RANGE["score"],
+        "attack_live": RANGE["attack_live"],
+        "flags": flags,
+        "objective": RANGE["objective"],
+        "owned": (bool(RANGE["flags"]) and
+                  all(f["captured"] for f in RANGE["flags"].values()))
+                 if RANGE["box_type"] == "offense" else
+                 (RANGE["objective"]["status"] == "solved"
+                  if RANGE["objective"] else False),
     })
 
 
-@app.route("/api/vmlab/stop", methods=["POST"])
-def vm_stop_route():
-    threading.Thread(target=_vm_stop, daemon=True).start()
+@app.route("/api/range/stop", methods=["POST"])
+def range_stop_route():
+    threading.Thread(target=_range_stop, daemon=True).start()
     return jsonify({"status": "stopping"})
 
 

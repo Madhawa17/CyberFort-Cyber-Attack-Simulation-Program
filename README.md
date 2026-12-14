@@ -79,15 +79,28 @@ cyberfort-stage1/
 └── static/                # style.css + app.js (polls /api/lab/status)
 ```
 
-## Stage 2 — real VirtualBox VMs (Windows target + Kali attacker)
+## The Range — real VirtualBox VMs, HackTheBox-style
 
-Stage 2 runs the same exercise on real machines instead of containers, driven
-through `VBoxManage`. A Kali VM floods a Windows VM with ICMP; you block it with
-Windows Firewall; a checker reads the target's firewall and awards the points.
+The Range runs challenges on real machines instead of containers, driven
+through `VBoxManage`, at `http://localhost:5000/range`. The Stage 1 container
+lab is unchanged and still lives at `/`. There are two kinds of **box**:
 
-**Files added for this stage:** `config.py`, `vm_lab.py`, `templates/vm.html`,
-`static/vm.js`. It is reached at `http://localhost:5000/vm`. The Stage 1
-container lab is unchanged and still lives at `/`.
+- **offense** — you break into the Windows target from your Kali box and read
+  two flag files planted fresh at spawn (`user.txt`, `root.txt`). You paste the
+  flag strings into the portal; it verifies them and marks the box **owned**.
+  The *way in* (an exposed share, weak RDP creds, an unpatched service…) is
+  something you set up inside the target VM — the engine plants/verifies flags
+  and boots/stops the VMs; it does not create the vulnerability for you.
+- **defense** — the target comes under a live, timeboxed ICMP flood from the
+  range's Kali box; you block the source with Windows Firewall before the timer
+  runs out. A checker reads the target's firewall and marks the box **held**.
+
+Add more boxes by appending to `BOXES` in `boxes.py` — the portal and engine
+pick them up automatically.
+
+**Files:** `config.py` (your VM names/IPs/credentials — the one place to edit),
+`boxes.py` (the catalog), `vm_lab.py` (VBoxManage orchestration + the isolation
+safety gate + flag planting), `templates/range.html`, `static/range.js`.
 
 ### One-time VM setup (do this with both VMs powered OFF)
 
@@ -133,16 +146,20 @@ root, so the attacker account must be able to `sudo`.
 python app.py
 ```
 
-Open `http://localhost:5000/vm`, click **Start VM Lab**. Both VMs boot, the
-ICMP flood fires after ~2 minutes, and the stage flips to **solved** when you
-add an inbound block rule for `192.168.56.30` on the Windows box:
+Open `http://localhost:5000/range` and pick a box:
 
-```powershell
-New-NetFirewallRule -DisplayName "Block attacker" -Direction Inbound -RemoteAddress 192.168.56.30 -Action Block
-```
+- **Redoubt (offense):** the target boots and two flags are planted on it. Get
+  in from Kali, read `C:\Users\<user>\Desktop\user.txt` and `C:\CyberFort\root.txt`,
+  and paste each `CF{…}` string into the portal to score and **own** the box.
+- **Bulwark (defense):** the ICMP flood fires after ~2 minutes; add an inbound
+  block rule for `192.168.56.30` on the Windows box to **hold** it:
+  ```powershell
+  New-NetFirewallRule -DisplayName "Block attacker" -Direction Inbound -RemoteAddress 192.168.56.30 -Action Block
+  ```
 
-**Stop Lab** powers both VMs off and restores the `before-cyberfort` snapshots,
-so every run starts clean. The lab also auto-stops after 30 minutes.
+**Stop & reset box** powers the VMs off and restores the `before-cyberfort`
+snapshots, so every run starts clean. A box also auto-stops after 30 minutes.
+Only one box runs at a time (the VMs are a shared physical resource).
 
 > Your host has 12 GB RAM; the two VMs are configured for ~6 GB combined. Close
 > Docker Desktop and other heavy apps while the VM lab runs.
