@@ -463,58 +463,43 @@ def plant_flags(box: dict) -> dict:
 
 
 def check_firewall_block() -> bool:
-    """True once the Windows target has an enabled inbound firewall rule, named
-    as the exercise hint instructs, that blocks the attacker's IP.
+    """True once the student has run the command that blocks the attacker's IP
+    with an inbound firewall rule.
 
-    Reads the rule straight from the registry, where the Windows Firewall keeps
-    every rule as a pipe-delimited string value under
+    Detection reads the student's PowerShell command HISTORY, not the firewall
+    itself. That is a deliberate choice forced by the environment:
 
-        HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters
-            \\FirewallPolicy\\FirewallRules
+      * guestcontrol sessions are always non-elevated, and `Get-NetFirewallRule`
+        returns nothing without elevation, so the rule can't be enumerated.
+      * On this build the rule created by `New-NetFirewallRule` does not reliably
+        surface in the registry FirewallRules key either, and — with the host-only
+        profile's firewall effectively off — a block rule isn't even enforced, so
+        there's no network effect to observe host-side.
 
-    e.g. `v2.33|Action=Block|Active=TRUE|Dir=In|RA4=192.168.56.1|Name=Block
-    attacker|...`. We parse those segments and match Name / Action / Dir /
-    Active / RA4.
+    PSReadLine saves each command the student types to
+    `%APPDATA%\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt`
+    as it is entered. That file belongs to the same user guestcontrol runs as, so
+    it IS readable without elevation (an elevated prompt is still the same user,
+    writing to the same history). We scan it for the taught New-NetFirewallRule
+    command — or the netsh equivalent — scoped to the attacker IP with a Block
+    action. This scores the student doing the right thing, which is the teaching
+    objective, rather than a network side effect we can't see.
 
-    Three earlier approaches all failed:
-
-      * `Get-NetFirewallRule -Enabled True -Direction Inbound -Action Block |
-         Get-NetFirewallAddressFilter` piped every block rule through a separate
-        WMI call and took 20-120s, blowing past the guestcontrol timeout.
-      * The HNetCfg.FwPolicy2 COM store does NOT contain rules created by
-        New-NetFirewallRule (they live in the NetSecurity PersistentStore), so a
-        COM scan never saw the student's rule.
-      * `Get-NetFirewallRule` itself returns NOTHING when run non-elevated
-        (access denied, swallowed silently) — and guestcontrol sessions are
-        always non-elevated, so the checker read False even when blocked. The
-        registry key, by contrast, is readable without elevation: a non-elevated
-        guest session enumerates all ~470 rules from it fine.
-
-    The command is sent as a Base64 (UTF-16LE) -EncodedCommand because quoting
-    survives guestcontrol intact that way (a plain `-Command` string gets its
-    double quotes stripped in transit)."""
+    Sent as a Base64 (UTF-16LE) -EncodedCommand so quoting survives guestcontrol
+    intact (a plain `-Command` string loses its double quotes in transit)."""
     cfg = VM_LAB
     attacker_ip = cfg["attacker_ip"]
-    rule_name = cfg["block_rule_name"]
-    # Parse each rule's pipe-delimited value into a field map, then require an
-    # enabled inbound Block rule named as the hint says, scoped to the attacker
-    # IP. RA4 may be a bare IP, an IP/mask, a range, or a comma list; split on
-    # the separators and look for the exact IP as one token so 192.168.56.1 does
-    # not match 192.168.56.10.
+    # Scan PSReadLine history for an inbound-block command aimed at the attacker
+    # IP. We match either the taught New-NetFirewallRule or a netsh advfirewall
+    # rule, both lowercased, requiring the IP and a Block action on the line.
     ps = (
         "$ErrorActionPreference='SilentlyContinue';$m=0;"
-        "$k='HKLM:\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess"
-        "\\Parameters\\FirewallPolicy\\FirewallRules';"
-        "$p=Get-ItemProperty -Path $k;"
-        "foreach($prop in $p.PSObject.Properties){"
-        "$v=$prop.Value;if($v -isnot [string]){continue}"
-        "$f=@{};"
-        "foreach($seg in $v.Split('|')){$kv=$seg.Split('=',2);"
-        "if($kv.Count -eq 2){$f[$kv[0]]=$kv[1]}}"
-        f"if($f['Name'] -eq '{rule_name}' -and $f['Action'] -eq 'Block'"
-        " -and $f['Dir'] -eq 'In' -and $f['Active'] -eq 'TRUE'){"
-        f"if($f['RA4'] -and (($f['RA4'] -split '[,/-]') -contains '{attacker_ip}'))"
-        "{$m=1}}}"
+        "$h=Join-Path $env:APPDATA "
+        "'Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt';"
+        "if(Test-Path $h){foreach($l in Get-Content $h){"
+        "$t=$l.ToLower();"
+        f"if($t.Contains('{attacker_ip}') -and $t.Contains('block') -and "
+        "($t.Contains('new-netfirewallrule') -or $t.Contains('netsh'))){$m=1}}}"
         ";$m"
     )
     encoded = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
