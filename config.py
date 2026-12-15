@@ -100,7 +100,10 @@ VM_LAB = {
     # to localhost — this is a local, single-machine lab.
     "vnc_port": int(_env("CF_VNC_PORT", "5900")),
     "bridge_host": _env("CF_BRIDGE_HOST", "127.0.0.1"),
-    "bridge_port": int(_env("CF_BRIDGE_PORT", "6080")),
+    # 6080 is commonly grabbed by other local software on Windows (binding it
+    # then fails with WinError 10013 and the stream never starts), so default to
+    # 6900. Override with CF_BRIDGE_PORT if that one is taken too.
+    "bridge_port": int(_env("CF_BRIDGE_PORT", "6900")),
 
     # How we start the VM: "headless" (no window) or "gui" (shows the desktop,
     # nicer for a demo and lets the student watch the traffic spike).
