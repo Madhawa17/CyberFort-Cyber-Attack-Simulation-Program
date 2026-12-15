@@ -51,7 +51,7 @@ VM_LAB = {
     # ---- clean-state snapshot --------------------------------------------
     # Stop Lab restores this so every run is fresh. Blank ("") = just power
     # the VM off without restoring.
-    "target_snapshot": _env("CF_TARGET_SNAPSHOT", "before-cyberfort"),
+    "target_snapshot": _env("CF_TARGET_SNAPSHOT", "cyberfort-ready"),
 
     # ---- guest credentials, for VBoxManage guestcontrol ------------------
     # Let the orchestrator read the firewall state inside Windows WITHOUT you
@@ -61,11 +61,17 @@ VM_LAB = {
     "target_user": _env("CF_TARGET_USER", "user"),
     "target_pass": _env("CF_TARGET_PASS", ""),
 
-    # ---- the attack (UDP packet flood from the host) ---------------------
+    # ---- the attack (rate-limited UDP packet flood from the host) ---------
     # Windows' built-in ping can't flood, so the host floods with UDP packets
-    # (no admin, no extra tools). Visible as inbound traffic on the target.
+    # (no admin, no extra tools). The rate is CAPPED on purpose: the student
+    # watches the attack and defends from the target's own desktop (streamed
+    # into the browser over VNC), so the flood must be a clearly visible
+    # inbound spike without saturating the VM — an unthrottled flood wedges the
+    # guest so its VNC/console dies. ~2000 small pps (~8 Mbps) shows plainly in
+    # Task Manager while leaving the desktop usable.
     "attack_port": int(_env("CF_ATTACK_PORT", "80")),
-    "attack_threads": int(_env("CF_ATTACK_THREADS", "16")),
+    "attack_rate_pps": int(_env("CF_ATTACK_RATE", "2000")),
+    "attack_payload_bytes": int(_env("CF_ATTACK_PAYLOAD", "512")),
 
     # ---- timing (mirrors the Stage 1 container lab) ----------------------
     "attack_delay_seconds": int(_env("CF_ATTACK_DELAY", "120")),
@@ -73,6 +79,16 @@ VM_LAB = {
     "lab_time_limit_minutes": int(_env("CF_LAB_LIMIT", "30")),
     "boot_wait_seconds": int(_env("CF_BOOT_WAIT", "90")),
     "checker_poll_seconds": int(_env("CF_POLL", "5")),
+
+    # ---- in-browser desktop (noVNC) --------------------------------------
+    # The target runs a VNC server (TightVNC) on this port. While a defense box
+    # is live the host runs websockify to bridge that VNC to a browser WebSocket
+    # and serves the vendored noVNC client (./novnc), so the student sees and
+    # controls the Windows desktop inside the CyberFort page. The bridge binds
+    # to localhost — this is a local, single-machine lab.
+    "vnc_port": int(_env("CF_VNC_PORT", "5900")),
+    "bridge_host": _env("CF_BRIDGE_HOST", "127.0.0.1"),
+    "bridge_port": int(_env("CF_BRIDGE_PORT", "6080")),
 
     # How we start the VM: "headless" (no window) or "gui" (shows the desktop,
     # nicer for a demo and lets the student watch the traffic spike).

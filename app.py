@@ -307,6 +307,7 @@ def _range_reset():
         active=False, box_id=None, box_type=None, status="idle",
         message="", started_at=None, score=0, attack_live=False,
         flags={}, _flag_values={}, objective=None, target_runtime_ip=None,
+        vnc_ready=False,
     )
 
 
@@ -399,13 +400,19 @@ def _range_boot(box_id: str):
             )
         else:  # defense — the flood is host-side, so don't block on the guest
             RANGE["message"] = "Finding the target on the network…"
-            ip = None
-            for _ in range(12):
-                ip = vm_lab.get_host_only_ip(box["target_vm"])
-                if ip:
-                    break
-                time.sleep(5)
+            # Heals a stale DHCP lease (APIPA 169.254.x) left by resuming a
+            # saved snapshot: ensure_host_only_ip renews the lease if needed.
+            ip = vm_lab.ensure_host_only_ip(
+                box["target_vm"], cfg["target_user"], cfg["target_pass"],
+                wait_seconds=cfg["boot_wait_seconds"],
+            )
             RANGE["target_runtime_ip"] = ip or box["target_ip"]
+            # bring the target's desktop into the browser (noVNC via websockify)
+            try:
+                if vm_lab.start_vnc_bridge(RANGE["target_runtime_ip"]):
+                    RANGE["vnc_ready"] = True
+            except Exception as exc:
+                print(f"[range:vnc] bridge failed to start: {exc}")
             RANGE["objective"] = {
                 "text": box["objective"],
                 "points": box["points"],
@@ -449,6 +456,7 @@ def _range_stop():
     RANGE["status"] = "stopping"
     RANGE["attack_live"] = False
     vm_lab.stop_attack()  # end the host flood if it's still running
+    vm_lab.stop_vnc_bridge()  # tear down the in-browser desktop bridge
     snaps = {cfg["target_vm"]: cfg["target_snapshot"]}
     for vm in (_vms_for(box) if box else [cfg["target_vm"]]):
         try:
@@ -533,6 +541,13 @@ def range_status():
         elapsed = int((datetime.utcnow()
                        - datetime.fromisoformat(RANGE["started_at"])).total_seconds())
     box = boxes.BOX_BY_ID.get(RANGE["box_id"]) if RANGE["box_id"] else None
+    vnc_url = None
+    if RANGE.get("vnc_ready"):
+        cfg = config.VM_LAB
+        vnc_url = (
+            f"http://{cfg['bridge_host']}:{cfg['bridge_port']}"
+            f"/vnc.html?autoconnect=1&resize=scale&reconnect=1"
+        )
     flags = None
     if RANGE["box_type"] == "offense":
         flags = [{"id": fid, "label": s["label"], "points": s["points"],
@@ -551,6 +566,7 @@ def range_status():
         "time_limit_minutes": config.VM_LAB["lab_time_limit_minutes"],
         "score": RANGE["score"],
         "attack_live": RANGE["attack_live"],
+        "vnc_url": vnc_url,
         "flags": flags,
         "objective": RANGE["objective"],
         "owned": (bool(RANGE["flags"]) and

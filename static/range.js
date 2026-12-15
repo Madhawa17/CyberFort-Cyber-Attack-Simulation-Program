@@ -77,6 +77,20 @@ async function refreshStatus() {
   document.getElementById("score").textContent = d.score;
   document.getElementById("message").textContent = d.message || "";
 
+  // live desktop (noVNC) — set the iframe once the host bridge is up
+  const desktop = document.getElementById("desktop");
+  const frame = document.getElementById("vnc-frame");
+  if (d.vnc_url) {
+    if (frame.getAttribute("src") !== d.vnc_url) {
+      frame.setAttribute("src", d.vnc_url);
+      document.getElementById("desktop-popout").href = d.vnc_url;
+    }
+    desktop.classList.remove("hidden");
+  } else {
+    desktop.classList.add("hidden");
+    if (frame.getAttribute("src")) frame.removeAttribute("src");
+  }
+
   // aux stat: target IP (offense) or attack state (defense)
   if (d.box_type === "defense") {
     document.getElementById("aux-label").textContent = "Attack";

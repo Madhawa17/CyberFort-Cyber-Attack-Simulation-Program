@@ -33,6 +33,18 @@
       <p class="meta" id="message">Starting…</p>
       <div id="banner" class="banner hidden">⚠ Attack is live — block the source on the target.</div>
 
+      <!-- Live Windows desktop, streamed into the page via noVNC -->
+      <div id="desktop" class="hidden">
+        <div class="stage-head" style="margin:14px 0 6px;">
+          <span>Target desktop <span class="muted">· live, clickable</span></span>
+          <a id="desktop-popout" href="#" target="_blank" rel="noopener" class="muted">open full screen ↗</a>
+        </div>
+        <div class="desktop-frame">
+          <iframe id="vnc-frame" title="Target Windows desktop"
+                  allow="clipboard-read; clipboard-write"></iframe>
+        </div>
+      </div>
+
       <!-- OFFENSE: flag submission -->
       <div id="flags-panel" class="stage-card hidden">
         <div class="stage-head"><span>Flags</span></div>

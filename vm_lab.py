@@ -187,6 +187,7 @@ def wait_for_guest(vm: str, user: str, password: str, is_windows: bool,
 # ---------------------------------------------------------------------------
 
 _attack_proc = None  # subprocess.Popen of the currently running flood
+_vnc_proc = None     # subprocess.Popen of the websockify VNC bridge
 
 
 def get_host_only_ip(vm: str):
@@ -199,6 +200,40 @@ def get_host_only_ip(vm: str):
         if m:
             best = m.group(1)
     return best
+
+
+def _guest_ipconfig_renew(vm: str, user: str, password: str):
+    """Force a DHCP renew inside the Windows guest. Needs NO elevation — any
+    logged-in user can renew the lease."""
+    return _guest_run(
+        vm, user, password,
+        r"C:\Windows\System32\cmd.exe",
+        ["/c", "ipconfig", "/renew"],
+        timeout=60,
+    )
+
+
+def ensure_host_only_ip(vm: str, user: str, password: str,
+                        wait_seconds: int = 60):
+    """The target's current 192.168.56.x address, healing a stale lease.
+
+    After resuming a *saved* snapshot the guest can hold an expired DHCP lease
+    and fall back to an APIPA address (169.254.x), which the host cannot reach —
+    so VNC and the attack target would be unreachable. get_host_only_ip() only
+    matches 192.168.56.x, so a None result here means "no usable address yet".
+    In that case we issue one `ipconfig /renew` (no admin required) and keep
+    polling until a real host-only address appears or we run out of time."""
+    deadline = time.time() + wait_seconds
+    renewed = False
+    while time.time() < deadline:
+        ip = get_host_only_ip(vm)
+        if ip:
+            return ip
+        if not renewed:
+            _guest_ipconfig_renew(vm, user, password)
+            renewed = True
+        time.sleep(3)
+    return get_host_only_ip(vm)
 
 
 def launch_attack(target_ip: str) -> None:
@@ -217,7 +252,8 @@ def launch_attack(target_ip: str) -> None:
     _attack_proc = subprocess.Popen([
         sys.executable, flood_py,
         target_ip, str(cfg["attack_port"]),
-        str(cfg["attack_duration_seconds"]), str(max(1, cfg["attack_threads"])),
+        str(cfg["attack_duration_seconds"]),
+        str(cfg["attack_rate_pps"]), str(cfg["attack_payload_bytes"]),
     ])
 
 
@@ -231,6 +267,47 @@ def stop_attack() -> None:
         except Exception:
             pass
         _attack_proc = None
+
+
+# ---------------------------------------------------------------------------
+# In-browser desktop: websockify bridges the target's VNC to the browser
+# ---------------------------------------------------------------------------
+
+def start_vnc_bridge(target_ip: str) -> bool:
+    """Start websockify bridging the browser (WebSocket) to the target's VNC
+    server (target_ip:vnc_port) and serving the vendored noVNC client, as a
+    SEPARATE PROCESS so it can never block the web server. Returns True if the
+    bridge process started. The target must be isolated (host-only) — the VNC
+    traffic never leaves the host-only net / localhost."""
+    global _vnc_proc
+    stop_vnc_bridge()
+    cfg = VM_LAB
+    here = os.path.dirname(os.path.abspath(__file__))
+    novnc_dir = os.path.join(here, "novnc")
+    listen = f"{cfg['bridge_host']}:{cfg['bridge_port']}"
+    target = f"{target_ip}:{cfg['vnc_port']}"
+    try:
+        _vnc_proc = subprocess.Popen([
+            sys.executable, "-m", "websockify",
+            "--web", novnc_dir,
+            listen, target,
+        ])
+        return True
+    except Exception:
+        _vnc_proc = None
+        return False
+
+
+def stop_vnc_bridge() -> None:
+    """Terminate the websockify VNC bridge, if any."""
+    global _vnc_proc
+    if _vnc_proc is not None:
+        try:
+            if _vnc_proc.poll() is None:
+                _vnc_proc.terminate()
+        except Exception:
+            pass
+        _vnc_proc = None
 
 
 # ---------------------------------------------------------------------------
