@@ -52,7 +52,7 @@ BOXES = [
             "open Task Manager → Performance → Ethernet to see the "
             "inbound spike, then open an admin PowerShell and block the "
             "source:\n\n"
-            "    New-NetFirewallRule -DisplayName \"Block attacker\" "
+            "    New-NetFirewallRule -DisplayName \"{rule_name}\" "
             "-Direction Inbound -RemoteAddress {attacker_ip} -Action Block\n\n"
             "You score the moment that block rule exists."
         ),

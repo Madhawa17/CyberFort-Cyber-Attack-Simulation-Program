@@ -48,6 +48,11 @@ VM_LAB = {
     # for in the target's firewall rules. It's the host-only adapter's IP.
     "attacker_ip": _env("CF_ATTACKER_IP", "192.168.56.1"),
 
+    # DisplayName of the firewall rule the student creates. The exercise hint
+    # and the checker both use this, so the checker can look the rule up
+    # directly by name (fast) instead of scanning every rule.
+    "block_rule_name": _env("CF_BLOCK_RULE_NAME", "Block attacker"),
+
     # ---- clean-state snapshot --------------------------------------------
     # Stop Lab restores this so every run is fresh. Blank ("") = just power
     # the VM off without restoring.
@@ -74,11 +79,18 @@ VM_LAB = {
     "attack_payload_bytes": int(_env("CF_ATTACK_PAYLOAD", "512")),
 
     # ---- timing (mirrors the Stage 1 container lab) ----------------------
-    "attack_delay_seconds": int(_env("CF_ATTACK_DELAY", "120")),
+    # Short: the attack should start right after the student lands in the lab
+    # (the desktop is already up from the live snapshot), so they watch it
+    # happen rather than waiting around. Raise CF_ATTACK_DELAY to delay it.
+    "attack_delay_seconds": int(_env("CF_ATTACK_DELAY", "10")),
     "attack_duration_seconds": int(_env("CF_ATTACK_DURATION", "90")),
     "lab_time_limit_minutes": int(_env("CF_LAB_LIMIT", "30")),
     "boot_wait_seconds": int(_env("CF_BOOT_WAIT", "90")),
-    "checker_poll_seconds": int(_env("CF_POLL", "5")),
+    # Poll the guest firewall this often. Deliberately unhurried: each poll
+    # opens a VBoxManage guestcontrol session, and back-to-back sessions can
+    # collide in the guest (VERR_DUPLICATE) and wedge guest control, so leave
+    # time for one to drain before the next.
+    "checker_poll_seconds": int(_env("CF_POLL", "15")),
 
     # ---- in-browser desktop (noVNC) --------------------------------------
     # The target runs a VNC server (TightVNC) on this port. While a defense box

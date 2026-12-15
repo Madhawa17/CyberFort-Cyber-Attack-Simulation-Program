@@ -21,6 +21,7 @@ A real deployment would split this into blueprints/services, use a
 real database instead of the in-memory LABS dict, and add auth.
 """
 
+import os
 import threading
 import time
 import uuid
@@ -320,17 +321,47 @@ def _vms_for(box: dict) -> list[str]:
     return [box["target_vm"]]
 
 
+# Stable ids for the range's scheduled jobs. The lab keeps its state in one
+# in-memory RANGE dict, so a timer from a previous run must never fire into a
+# later one: every run gives its jobs these ids and clears them on stop/spawn.
+_JOB_ATTACK = "range_attack"
+_JOB_ATTACK_DONE = "range_attack_done"
+_JOB_TIMEOUT = "range_timeout"
+
+
+def _clear_range_jobs():
+    """Cancel any pending range timers so a stale job can't stop a later run."""
+    for jid in (_JOB_ATTACK, _JOB_ATTACK_DONE, _JOB_TIMEOUT):
+        try:
+            scheduler.remove_job(jid)
+        except Exception:
+            pass
+
+
 def _range_launch_attack():
     if not RANGE["active"] or RANGE["box_type"] != "defense":
         return
     try:
-        target_ip = RANGE.get("target_runtime_ip") or config.VM_LAB["target_ip"]
+        cfg = config.VM_LAB
+        box = boxes.BOX_BY_ID.get(RANGE["box_id"]) or {}
+        target_ip = RANGE.get("target_runtime_ip") or cfg["target_ip"]
         vm_lab.launch_attack(target_ip)
         RANGE["attack_live"] = True
-        dur = config.VM_LAB["attack_duration_seconds"]
+        # Pop the "UNDER ATTACK" widget on the target desktop so the student
+        # sees the flood immediately (best-effort — never fail the attack on it).
+        try:
+            vm_lab.start_attack_monitor(
+                box.get("target_vm", cfg["target_vm"]),
+                cfg["target_user"], cfg["target_pass"],
+                box.get("attacker_ip", cfg["attacker_ip"]),
+            )
+        except Exception as exc:
+            print(f"[range:monitor] failed to start: {exc}")
+        dur = cfg["attack_duration_seconds"]
         scheduler.add_job(
             _range_mark_attack_done, "date",
             run_date=datetime.utcnow() + timedelta(seconds=dur),
+            id=_JOB_ATTACK_DONE, replace_existing=True,
         )
     except vm_lab.NotIsolatedError as exc:
         RANGE["status"] = "error"
@@ -342,6 +373,15 @@ def _range_launch_attack():
 def _range_mark_attack_done():
     vm_lab.stop_attack()
     RANGE["attack_live"] = False
+    cfg = config.VM_LAB
+    box = boxes.BOX_BY_ID.get(RANGE["box_id"]) or {}
+    try:
+        vm_lab.stop_attack_monitor(
+            box.get("target_vm", cfg["target_vm"]),
+            cfg["target_user"], cfg["target_pass"],
+        )
+    except Exception as exc:
+        print(f"[range:monitor] failed to stop: {exc}")
 
 
 def _range_defense_checker():
@@ -376,6 +416,7 @@ def _range_boot(box_id: str):
 
         RANGE["status"] = "booting"
         RANGE["message"] = "Starting VMs…"
+        _clear_range_jobs()  # drop any timers left by a previous run
         for vm in vms:
             vm_lab.start_vm(vm, cfg["launch_mode"])
 
@@ -417,7 +458,10 @@ def _range_boot(box_id: str):
                 "text": box["objective"],
                 "points": box["points"],
                 "status": "active",
-                "hint": box["hint"].format(attacker_ip=box["attacker_ip"]),
+                "hint": box["hint"].format(
+                    attacker_ip=box["attacker_ip"],
+                    rule_name=cfg["block_rule_name"],
+                ),
             }
             RANGE["status"] = "running"
             RANGE["message"] = (
@@ -429,6 +473,7 @@ def _range_boot(box_id: str):
                 _range_launch_attack, "date",
                 run_date=datetime.utcnow()
                 + timedelta(seconds=cfg["attack_delay_seconds"]),
+                id=_JOB_ATTACK, replace_existing=True,
             )
             threading.Thread(target=_range_defense_checker, daemon=True).start()
 
@@ -436,6 +481,7 @@ def _range_boot(box_id: str):
             _range_stop, "date",
             run_date=datetime.utcnow()
             + timedelta(minutes=cfg["lab_time_limit_minutes"]),
+            id=_JOB_TIMEOUT, replace_existing=True,
         )
     except vm_lab.NotIsolatedError as exc:
         RANGE["status"] = "error"
@@ -455,6 +501,7 @@ def _range_stop():
     RANGE["active"] = False
     RANGE["status"] = "stopping"
     RANGE["attack_live"] = False
+    _clear_range_jobs()  # cancel this run's pending attack/timeout timers
     vm_lab.stop_attack()  # end the host flood if it's still running
     vm_lab.stop_vnc_bridge()  # tear down the in-browser desktop bridge
     snaps = {cfg["target_vm"]: cfg["target_snapshot"]}
@@ -584,5 +631,9 @@ def range_stop_route():
 
 
 if __name__ == "__main__":
-    # threaded so status polls stay responsive while a box is running
-    app.run(debug=True, port=5000, threaded=True)
+    # threaded so status polls stay responsive while a box is running.
+    # The reloader MUST stay off: the lab's whole state lives in the in-memory
+    # RANGE dict, so a reload would silently wipe a running box mid-exercise.
+    # Opt into debug only via FLASK_DEBUG=1, and never with the reloader.
+    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(debug=debug, port=5000, threaded=True, use_reloader=False)

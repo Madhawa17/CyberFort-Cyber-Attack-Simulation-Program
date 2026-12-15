@@ -17,6 +17,7 @@ The attack is fired ONLY after assert_isolated() confirms neither VM has a
 bridged or NAT adapter, so the flood cannot leave your machine.
 """
 
+import base64
 import ntpath
 import os
 import re
@@ -270,6 +271,112 @@ def stop_attack() -> None:
 
 
 # ---------------------------------------------------------------------------
+# In-guest attack monitor: an always-on-top "UNDER ATTACK" widget so the
+# student SEES the flood on the target's own desktop, not just as a graph.
+# ---------------------------------------------------------------------------
+
+# The widget's window title — also how stop_attack_monitor() finds and kills it.
+_MONITOR_TITLE = "CyberFort Intrusion Monitor"
+
+# A self-contained WinForms monitor. It reads the real inbound packet rate from
+# the guest's own performance counters (non-elevated) and shows it live, so the
+# number on screen is the actual flood, not a fake animation. Launched with
+# `guestcontrol start` (fire-and-forget) so it runs on the interactive desktop
+# and the orchestrator never blocks on the GUI message loop.
+_MONITOR_PS = r'''
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$attacker = "__ATTACKER_IP__"
+$form = New-Object System.Windows.Forms.Form
+$form.Text = "__MONITOR_TITLE__"
+$form.Width = 440; $form.Height = 190
+$form.TopMost = $true
+$form.StartPosition = "Manual"
+$form.Location = New-Object System.Drawing.Point(40,40)
+$form.BackColor = [System.Drawing.Color]::FromArgb(25,0,0)
+$form.FormBorderStyle = "FixedToolWindow"
+$title = New-Object System.Windows.Forms.Label
+$title.Text = "UNDER ATTACK"
+$title.ForeColor = [System.Drawing.Color]::Red
+$title.Font = New-Object System.Drawing.Font("Segoe UI",22,[System.Drawing.FontStyle]::Bold)
+$title.AutoSize = $true
+$title.Location = New-Object System.Drawing.Point(20,12)
+$form.Controls.Add($title)
+$src = New-Object System.Windows.Forms.Label
+$src.ForeColor = [System.Drawing.Color]::White
+$src.Font = New-Object System.Drawing.Font("Consolas",11)
+$src.AutoSize = $true
+$src.Location = New-Object System.Drawing.Point(22,62)
+$src.Text = ("Source: " + $attacker + "  -->  this machine")
+$form.Controls.Add($src)
+$rate = New-Object System.Windows.Forms.Label
+$rate.ForeColor = [System.Drawing.Color]::Yellow
+$rate.Font = New-Object System.Drawing.Font("Consolas",15,[System.Drawing.FontStyle]::Bold)
+$rate.AutoSize = $true
+$rate.Location = New-Object System.Drawing.Point(22,92)
+$rate.Text = "Inbound: measuring..."
+$form.Controls.Add($rate)
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 1000
+$timer.Add_Tick({
+  try {
+    $c = (Get-Counter "\Network Interface(*)\Packets Received/sec" -ErrorAction SilentlyContinue).CounterSamples
+    $pps = [int](($c | Measure-Object -Property CookedValue -Sum).Sum)
+    $rate.Text = ("Inbound: " + $pps + " packets/sec")
+    if ($pps -gt 500) { $form.BackColor = [System.Drawing.Color]::FromArgb(70,0,0) } else { $form.BackColor = [System.Drawing.Color]::FromArgb(25,0,0) }
+  } catch {}
+})
+$timer.Start()
+[System.Windows.Forms.Application]::Run($form)
+'''
+
+_POWERSHELL = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+
+
+def _guest_start(vm: str, user: str, password: str, exe: str,
+                 args: list[str]) -> subprocess.CompletedProcess:
+    """Like _guest_run, but uses guestcontrol `start`: the guest process is
+    launched on the interactive desktop and we return immediately instead of
+    waiting for it to exit. Use this for long-lived GUI processes."""
+    cmd = [
+        "guestcontrol", vm, "start",
+        "--username", user,
+        "--password", password,
+        "--exe", exe,
+        "--",
+        exe, *args,
+    ]
+    return _vbox(*cmd, timeout=40)
+
+
+def start_attack_monitor(vm: str, user: str, password: str,
+                         attacker_ip: str) -> bool:
+    """Pop the always-on-top 'UNDER ATTACK' widget on the target's desktop.
+    Returns True if the launcher accepted it."""
+    script = (_MONITOR_PS
+              .replace("__ATTACKER_IP__", attacker_ip)
+              .replace("__MONITOR_TITLE__", _MONITOR_TITLE))
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    proc = _guest_start(
+        vm, user, password, _POWERSHELL,
+        ["-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", encoded],
+    )
+    return proc.returncode == 0
+
+
+def stop_attack_monitor(vm: str, user: str, password: str) -> None:
+    """Close the attack monitor widget by its window title, if it is running."""
+    ps = (
+        "Get-Process powershell -ErrorAction SilentlyContinue | "
+        f"Where-Object {{ $_.MainWindowTitle -eq '{_MONITOR_TITLE}' }} | "
+        "Stop-Process -Force -ErrorAction SilentlyContinue"
+    )
+    encoded = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
+    _guest_run(vm, user, password, _POWERSHELL,
+               ["-NoProfile", "-EncodedCommand", encoded], timeout=25)
+
+
+# ---------------------------------------------------------------------------
 # In-browser desktop: websockify bridges the target's VNC to the browser
 # ---------------------------------------------------------------------------
 
@@ -356,21 +463,65 @@ def plant_flags(box: dict) -> dict:
 
 
 def check_firewall_block() -> bool:
-    """True once the Windows target has an enabled inbound firewall rule that
-    blocks the attacker's IP."""
+    """True once the Windows target has an enabled inbound firewall rule, named
+    as the exercise hint instructs, that blocks the attacker's IP.
+
+    Reads the rule straight from the registry, where the Windows Firewall keeps
+    every rule as a pipe-delimited string value under
+
+        HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters
+            \\FirewallPolicy\\FirewallRules
+
+    e.g. `v2.33|Action=Block|Active=TRUE|Dir=In|RA4=192.168.56.1|Name=Block
+    attacker|...`. We parse those segments and match Name / Action / Dir /
+    Active / RA4.
+
+    Three earlier approaches all failed:
+
+      * `Get-NetFirewallRule -Enabled True -Direction Inbound -Action Block |
+         Get-NetFirewallAddressFilter` piped every block rule through a separate
+        WMI call and took 20-120s, blowing past the guestcontrol timeout.
+      * The HNetCfg.FwPolicy2 COM store does NOT contain rules created by
+        New-NetFirewallRule (they live in the NetSecurity PersistentStore), so a
+        COM scan never saw the student's rule.
+      * `Get-NetFirewallRule` itself returns NOTHING when run non-elevated
+        (access denied, swallowed silently) — and guestcontrol sessions are
+        always non-elevated, so the checker read False even when blocked. The
+        registry key, by contrast, is readable without elevation: a non-elevated
+        guest session enumerates all ~470 rules from it fine.
+
+    The command is sent as a Base64 (UTF-16LE) -EncodedCommand because quoting
+    survives guestcontrol intact that way (a plain `-Command` string gets its
+    double quotes stripped in transit)."""
     cfg = VM_LAB
     attacker_ip = cfg["attacker_ip"]
+    rule_name = cfg["block_rule_name"]
+    # Parse each rule's pipe-delimited value into a field map, then require an
+    # enabled inbound Block rule named as the hint says, scoped to the attacker
+    # IP. RA4 may be a bare IP, an IP/mask, a range, or a comma list; split on
+    # the separators and look for the exact IP as one token so 192.168.56.1 does
+    # not match 192.168.56.10.
     ps = (
-        "$ErrorActionPreference='SilentlyContinue';"
-        "Get-NetFirewallRule -Enabled True -Direction Inbound -Action Block |"
-        " Get-NetFirewallAddressFilter |"
-        f" Where-Object {{ $_.RemoteAddress -eq '{attacker_ip}' }} |"
-        " Measure-Object | ForEach-Object Count"
+        "$ErrorActionPreference='SilentlyContinue';$m=0;"
+        "$k='HKLM:\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess"
+        "\\Parameters\\FirewallPolicy\\FirewallRules';"
+        "$p=Get-ItemProperty -Path $k;"
+        "foreach($prop in $p.PSObject.Properties){"
+        "$v=$prop.Value;if($v -isnot [string]){continue}"
+        "$f=@{};"
+        "foreach($seg in $v.Split('|')){$kv=$seg.Split('=',2);"
+        "if($kv.Count -eq 2){$f[$kv[0]]=$kv[1]}}"
+        f"if($f['Name'] -eq '{rule_name}' -and $f['Action'] -eq 'Block'"
+        " -and $f['Dir'] -eq 'In' -and $f['Active'] -eq 'TRUE'){"
+        f"if($f['RA4'] -and (($f['RA4'] -split '[,/-]') -contains '{attacker_ip}'))"
+        "{$m=1}}}"
+        ";$m"
     )
+    encoded = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
     proc = _guest_run(
         cfg["target_vm"], cfg["target_user"], cfg["target_pass"],
         r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-        ["-NoProfile", "-Command", ps],
+        ["-NoProfile", "-EncodedCommand", encoded],
         timeout=30,
     )
     if proc.returncode != 0:
