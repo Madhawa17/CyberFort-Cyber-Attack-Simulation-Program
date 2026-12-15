@@ -296,6 +296,7 @@ def stop_lab(lab_id):
 # ===========================================================================
 
 import boxes  # noqa: E402  (kept next to the engine that uses it)
+import lesson  # noqa: E402  (guided-lesson layer over defense boxes)
 from flask import redirect, request  # noqa: E402
 
 RANGE = {}
@@ -309,6 +310,10 @@ def _range_reset():
         message="", started_at=None, score=0, attack_live=False,
         flags={}, _flag_values={}, objective=None, target_runtime_ip=None,
         vnc_ready=False,
+        # Guided lesson (defense boxes that have one in lesson.py). `segments`
+        # is the raw definition; `index` is the current step; `done` holds the
+        # ids of completed steps.
+        lesson_segments=None, lesson_index=0, lesson_done=[],
     )
 
 
@@ -403,6 +408,71 @@ def _range_defense_checker():
         time.sleep(poll)
 
 
+# ----------------------------------------------------------- lesson engine
+
+def _lesson_current():
+    """The current lesson segment dict, or None if there's no lesson / it's done."""
+    segs = RANGE.get("lesson_segments")
+    if not segs:
+        return None
+    i = RANGE["lesson_index"]
+    return segs[i] if 0 <= i < len(segs) else None
+
+
+def _lesson_complete_current(points: int = 0) -> None:
+    """Mark the current segment done, award its points, and advance."""
+    seg = _lesson_current()
+    if not seg:
+        return
+    if seg["id"] not in RANGE["lesson_done"]:
+        RANGE["lesson_done"].append(seg["id"])
+        if points:
+            RANGE["score"] += points
+    if RANGE["lesson_index"] < len(RANGE["lesson_segments"]):
+        RANGE["lesson_index"] += 1
+
+
+def _range_lesson_worker():
+    """Watch the current TASK segment's detector and auto-complete it when the
+    student's action lands. Student-paced steps (watch/lecture/checkpoint) are
+    advanced from the browser instead; this worker only drives task steps."""
+    poll = config.VM_LAB["checker_poll_seconds"]
+    while RANGE["active"] and RANGE.get("lesson_segments"):
+        seg = _lesson_current()
+        if seg and seg["type"] == "task":
+            if lesson.run_detector(seg.get("detector")):
+                _lesson_complete_current(points=seg.get("points", 0))
+                if RANGE.get("objective"):
+                    RANGE["objective"]["status"] = "solved"
+                RANGE["message"] = "Mitigation detected — box held!"
+        time.sleep(poll)
+
+
+def _lesson_public():
+    """The lesson as sent to the browser: every segment with its status, plus
+    where the student is. None when the active box has no lesson."""
+    segs = RANGE.get("lesson_segments")
+    if not segs:
+        return None
+    idx = RANGE["lesson_index"]
+    done = RANGE["lesson_done"]
+    out = []
+    for i, seg in enumerate(segs):
+        if seg["id"] in done:
+            status = "done"
+        elif i == idx:
+            status = "current"
+        else:
+            status = "pending"
+        out.append(lesson.public_segment(seg, status))
+    return {
+        "index": idx,
+        "total": len(segs),
+        "complete": idx >= len(segs),
+        "segments": out,
+    }
+
+
 def _range_boot(box_id: str):
     """Worker thread: safety-check, boot the VMs, then arm the box."""
     cfg = config.VM_LAB
@@ -475,7 +545,17 @@ def _range_boot(box_id: str):
                 + timedelta(seconds=cfg["attack_delay_seconds"]),
                 id=_JOB_ATTACK, replace_existing=True,
             )
-            threading.Thread(target=_range_defense_checker, daemon=True).start()
+            # If this box has a guided lesson, run it: the lesson's task step
+            # drives mitigation detection, so use the lesson worker instead of
+            # the plain objective checker (otherwise they'd both score it).
+            segs = lesson.lesson_for(box_id)
+            if segs:
+                RANGE["lesson_segments"] = segs
+                RANGE["lesson_index"] = 0
+                RANGE["lesson_done"] = []
+                threading.Thread(target=_range_lesson_worker, daemon=True).start()
+            else:
+                threading.Thread(target=_range_defense_checker, daemon=True).start()
 
         scheduler.add_job(
             _range_stop, "date",
@@ -616,12 +696,42 @@ def range_status():
         "vnc_url": vnc_url,
         "flags": flags,
         "objective": RANGE["objective"],
+        "lesson": _lesson_public(),
         "owned": (bool(RANGE["flags"]) and
                   all(f["captured"] for f in RANGE["flags"].values()))
                  if RANGE["box_type"] == "offense" else
                  (RANGE["objective"]["status"] == "solved"
                   if RANGE["objective"] else False),
     })
+
+
+@app.route("/api/range/lesson/advance", methods=["POST"])
+def range_lesson_advance():
+    """Advance past a student-paced lesson step (watch / lecture / closing)."""
+    seg = _lesson_current()
+    if not seg:
+        return jsonify({"error": "no active lesson step"}), 409
+    if seg["type"] not in ("watch", "lecture", "done"):
+        return jsonify({"error": "this step completes on its own"}), 409
+    _lesson_complete_current()
+    return jsonify({"ok": True, "index": RANGE["lesson_index"]})
+
+
+@app.route("/api/range/lesson/answer", methods=["POST"])
+def range_lesson_answer():
+    """Check a checkpoint answer; on success, score it and advance."""
+    seg = _lesson_current()
+    if not seg or seg["type"] != "checkpoint":
+        return jsonify({"error": "no checkpoint active"}), 409
+    data = request.get_json(silent=True) or {}
+    val = (data.get("value") or "").strip()
+    if not val:
+        return jsonify({"error": "empty answer"}), 400
+    if val.lower() == str(seg["answer"]).strip().lower():
+        _lesson_complete_current(points=seg.get("points", 0))
+        return jsonify({"result": "correct", "index": RANGE["lesson_index"],
+                        "score": RANGE["score"]})
+    return jsonify({"result": "wrong"})
 
 
 @app.route("/api/range/stop", methods=["POST"])
@@ -636,4 +746,5 @@ if __name__ == "__main__":
     # RANGE dict, so a reload would silently wipe a running box mid-exercise.
     # Opt into debug only via FLASK_DEBUG=1, and never with the reloader.
     debug = os.environ.get("FLASK_DEBUG", "0") == "1"
-    app.run(debug=debug, port=5000, threaded=True, use_reloader=False)
+    port = int(os.environ.get("CF_PORT", "5000"))
+    app.run(debug=debug, port=port, threaded=True, use_reloader=False)

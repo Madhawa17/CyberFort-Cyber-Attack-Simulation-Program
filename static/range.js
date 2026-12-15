@@ -121,15 +121,22 @@ async function refreshStatus() {
         <span>${f.label} <span class="muted">(${f.points} pts)</span></span>
         <span class="pill ${f.captured ? "solved" : ""}">${f.captured ? "captured" : "—"}</span>
       </div>`).join("");
-  } else if (d.box_type === "defense" && d.objective) {
-    objectivePanel.classList.remove("hidden");
+  } else if (d.box_type === "defense") {
     flagsPanel.classList.add("hidden");
-    document.getElementById("obj-text").textContent = d.objective.text;
-    const st = document.getElementById("obj-status");
-    st.textContent = d.objective.status;
-    st.className = `pill ${d.objective.status === "solved" ? "solved" : "active"}`;
-    document.getElementById("obj-hint").textContent =
-      d.objective.hint || "Hint unlocks once the box is live.";
+    if (d.lesson) {
+      // A guided lesson supersedes the bare objective panel.
+      objectivePanel.classList.add("hidden");
+      renderLesson(d.lesson);
+    } else if (d.objective) {
+      document.getElementById("lesson-panel").classList.add("hidden");
+      objectivePanel.classList.remove("hidden");
+      document.getElementById("obj-text").textContent = d.objective.text;
+      const st = document.getElementById("obj-status");
+      st.textContent = d.objective.status;
+      st.className = `pill ${d.objective.status === "solved" ? "solved" : "active"}`;
+      document.getElementById("obj-hint").textContent =
+        d.objective.hint || "Hint unlocks once the box is live.";
+    }
   }
 
   if (d.status === "error") {
@@ -184,5 +191,162 @@ document.getElementById("stop-btn").addEventListener("click", async () => {
     "Powering the box off and restoring its snapshot…";
   setTimeout(() => location.reload(), 4000);
 });
+
+// ---- guided lesson ----------------------------------------------------
+
+const lessonPanel = document.getElementById("lesson-panel");
+const lessonRail = document.getElementById("lesson-rail");
+const lessonBody = document.getElementById("lesson-body");
+
+let lessonCurKey = null;   // which segment the body is currently showing
+let watchTimer = null;     // countdown interval for a "watch" step
+
+function esc(s) {
+  const d = document.createElement("div");
+  d.textContent = s == null ? "" : String(s);
+  return d.innerHTML;
+}
+
+function renderLesson(lesson) {
+  lessonPanel.classList.remove("hidden");
+
+  // progress rail — always refreshed (cheap, reflects server state)
+  lessonRail.innerHTML = lesson.segments.map((s, i) => `
+    <div class="rail-step ${s.status}">
+      <span class="rail-dot">${s.status === "done" ? "✓" : i + 1}</span>
+      <span class="rail-label">${esc(s.title)}</span>
+    </div>`).join('<span class="rail-sep"></span>');
+
+  // body — only re-rendered when the current step changes, so countdowns and
+  // typed input survive the 3s status poll.
+  const seg = lesson.complete ? null : lesson.segments[lesson.index];
+  const key = lesson.complete ? "__complete__" : `${lesson.index}:${seg.id}`;
+  if (key === lessonCurKey) return;
+  lessonCurKey = key;
+  if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+
+  if (lesson.complete) {
+    lessonBody.innerHTML =
+      `<div class="lesson-done"><h3>Lesson complete 🎉</h3>
+       <p class="hint">Great work — you can stop the box now.</p></div>`;
+    return;
+  }
+  if (seg.type === "watch") return renderWatch(seg);
+  if (seg.type === "lecture") return renderLecture(seg);
+  if (seg.type === "checkpoint") return renderCheckpoint(seg);
+  if (seg.type === "task") return renderTask(seg);
+  if (seg.type === "done") return renderClosing(seg);
+}
+
+function cmdBlock(cmd) {
+  if (!cmd) return "";
+  return `<div class="cmd"><code>${esc(cmd)}</code>
+    <button class="cmd-copy" type="button">copy</button></div>`;
+}
+
+function wireCopy() {
+  const c = lessonBody.querySelector(".cmd-copy");
+  if (c) c.addEventListener("click", () => {
+    const code = lessonBody.querySelector(".cmd code");
+    navigator.clipboard?.writeText(code.textContent);
+    c.textContent = "copied";
+    setTimeout(() => (c.textContent = "copy"), 1500);
+  });
+}
+
+function renderWatch(seg) {
+  lessonBody.innerHTML = `
+    <h3>${esc(seg.title)}</h3>
+    <div class="lesson-text">${seg.body || ""}</div>
+    <button id="lesson-continue" class="primary" disabled>Continue (<span id="watch-n">${seg.seconds}</span>)</button>`;
+  let n = seg.seconds;
+  const btn = document.getElementById("lesson-continue");
+  const span = document.getElementById("watch-n");
+  watchTimer = setInterval(() => {
+    n -= 1;
+    if (n <= 0) {
+      clearInterval(watchTimer); watchTimer = null;
+      btn.disabled = false;
+      btn.textContent = "Continue";
+    } else { span.textContent = n; }
+  }, 1000);
+  btn.addEventListener("click", advanceLesson);
+}
+
+function renderLecture(seg) {
+  const video = seg.video
+    ? `<div class="lesson-video"><iframe src="${esc(seg.video)}" allowfullscreen
+         title="lecture"></iframe></div>` : "";
+  lessonBody.innerHTML = `
+    <h3>${esc(seg.title)}</h3>
+    ${video}
+    <div class="lesson-text">${seg.body_html || ""}</div>
+    ${cmdBlock(seg.command)}
+    <button id="lesson-continue" class="primary">Continue</button>`;
+  wireCopy();
+  document.getElementById("lesson-continue").addEventListener("click", advanceLesson);
+}
+
+function renderCheckpoint(seg) {
+  lessonBody.innerHTML = `
+    <h3>${esc(seg.title)}</h3>
+    <div class="lesson-text">${esc(seg.question)}</div>
+    <div class="flag-submit">
+      <input id="lesson-answer" type="text" placeholder="your answer" autocomplete="off">
+      <button id="lesson-answer-btn" class="primary">Submit</button>
+    </div>
+    ${seg.hint ? `<p class="hint">Hint: ${esc(seg.hint)}</p>` : ""}
+    <p id="lesson-answer-msg" class="meta"></p>`;
+  const input = document.getElementById("lesson-answer");
+  const submit = () => answerCheckpoint(input.value);
+  document.getElementById("lesson-answer-btn").addEventListener("click", submit);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+  input.focus();
+}
+
+function renderTask(seg) {
+  lessonBody.innerHTML = `
+    <h3>${esc(seg.title)} <span class="pts">+${seg.points} pts</span></h3>
+    <div class="lesson-text">${seg.instruction || ""}</div>
+    ${cmdBlock(seg.command)}
+    <p class="task-wait">⏳ Waiting for you to do this on the VM — this ticks
+       green automatically.</p>`;
+  wireCopy();
+}
+
+function renderClosing(seg) {
+  lessonBody.innerHTML = `
+    <h3>${esc(seg.title)}</h3>
+    <div class="lesson-text">${seg.body || ""}</div>
+    <button id="lesson-continue" class="primary">Finish</button>`;
+  document.getElementById("lesson-continue").addEventListener("click", advanceLesson);
+}
+
+async function advanceLesson() {
+  await fetch("/api/range/lesson/advance", { method: "POST" });
+  lessonCurKey = null;          // force a fresh body on next poll
+  refreshStatus();
+}
+
+async function answerCheckpoint(value) {
+  const msg = document.getElementById("lesson-answer-msg");
+  const v = (value || "").trim();
+  if (!v) return;
+  const res = await fetch("/api/range/lesson/answer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ value: v }),
+  });
+  const d = await res.json();
+  if (d.result === "correct") {
+    msg.textContent = "✅ Correct!";
+    lessonCurKey = null;
+    refreshStatus();
+  } else if (d.result === "wrong") {
+    msg.textContent = "❌ Not quite — look again at the monitor.";
+  } else {
+    msg.textContent = d.error || "Error.";
+  }
+}
 
 loadCatalog();
