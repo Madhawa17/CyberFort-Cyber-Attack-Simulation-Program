@@ -462,52 +462,93 @@ def plant_flags(box: dict) -> dict:
     return planted
 
 
+# Where the in-guest PowerShell transcripts land. Public is world-writable and
+# world-readable, so the student's (possibly elevated) shell can write here and
+# our non-elevated guestcontrol session can read it back.
+_CF_LOG_DIR = r"C:\Users\Public\cf_logs"
+_CF_PROFILE_GUEST = r"C:\Users\Public\cf_profile.ps1"
+_CF_PROFILE_SRC = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "vm_assets", "cf_profile.ps1"
+)
+
+
+def _guest_copyto(vm: str, user: str, password: str, src: str, dst: str,
+                  timeout: int = 60) -> subprocess.CompletedProcess:
+    return _vbox(
+        "guestcontrol", vm, "copyto",
+        "--username", user, "--password", password,
+        src, dst, timeout=timeout,
+    )
+
+
+def setup_command_logging() -> bool:
+    """Arm command detection for the next student session.
+
+    We cannot read the firewall rule from the host: guestcontrol is non-elevated,
+    `Get-NetFirewallRule` returns nothing without elevation, the rule does not
+    surface in the registry non-elevated, and disabling UAC is blocked by policy.
+    So instead we score *the command the student runs*. To capture it reliably
+    (this image does not persist PSReadLine history), we install a per-user
+    PowerShell profile that `Start-Transcript`s every session the student opens
+    — elevated or not, since an elevated prompt is the same user and loads the
+    same profile — into a world-readable folder we can read back non-elevated.
+
+    Called at lab boot. Best-effort: returns True on success, False otherwise
+    (the caller logs but does not fail the boot)."""
+    cfg = VM_LAB
+    vm, user, pw = cfg["target_vm"], cfg["target_user"], cfg["target_pass"]
+
+    # 1) Copy the profile script into the guest (Public is writable non-elevated).
+    cp = _guest_copyto(vm, user, pw, _CF_PROFILE_SRC, _CF_PROFILE_GUEST, timeout=40)
+    if cp.returncode != 0:
+        return False
+
+    # 2) Fresh log dir, allow the profile to run, and install it at the user's
+    #    real $PROFILE path (resolved in-guest so OneDrive redirection is handled).
+    ps = (
+        "$ErrorActionPreference='SilentlyContinue';"
+        f"$cf='{_CF_LOG_DIR}';"
+        "if(Test-Path $cf){Remove-Item (Join-Path $cf '*') -Recurse -Force};"
+        "New-Item -ItemType Directory -Path $cf -Force|Out-Null;"
+        "try{Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force}catch{};"
+        "$p=$PROFILE.CurrentUserAllHosts;$pd=Split-Path $p;"
+        "if(!(Test-Path $pd)){New-Item -ItemType Directory -Path $pd -Force|Out-Null};"
+        f"Copy-Item '{_CF_PROFILE_GUEST}' $p -Force;'done'"
+    )
+    encoded = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
+    proc = _guest_run(vm, user, pw, _POWERSHELL,
+                      ["-NoProfile", "-EncodedCommand", encoded], timeout=40)
+    return proc.returncode == 0 and "done" in (proc.stdout or "")
+
+
 def check_firewall_block() -> bool:
     """True once the student has run the command that blocks the attacker's IP
     with an inbound firewall rule.
 
-    Detection reads the student's PowerShell command HISTORY, not the firewall
-    itself. That is a deliberate choice forced by the environment:
-
-      * guestcontrol sessions are always non-elevated, and `Get-NetFirewallRule`
-        returns nothing without elevation, so the rule can't be enumerated.
-      * On this build the rule created by `New-NetFirewallRule` does not reliably
-        surface in the registry FirewallRules key either, and — with the host-only
-        profile's firewall effectively off — a block rule isn't even enforced, so
-        there's no network effect to observe host-side.
-
-    PSReadLine saves each command the student types to
-    `%APPDATA%\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt`
-    as it is entered. That file belongs to the same user guestcontrol runs as, so
-    it IS readable without elevation (an elevated prompt is still the same user,
-    writing to the same history). We scan it for the taught New-NetFirewallRule
-    command — or the netsh equivalent — scoped to the attacker IP with a Block
-    action. This scores the student doing the right thing, which is the teaching
-    objective, rather than a network side effect we can't see.
+    Detection reads the student's PowerShell session TRANSCRIPTS, armed by
+    `setup_command_logging` at lab boot — see that function for why we score the
+    command rather than the firewall rule or any network effect. We scan every
+    transcript for the taught `New-NetFirewallRule` command (or the netsh
+    equivalent), scoped to the attacker IP with a Block action.
 
     Sent as a Base64 (UTF-16LE) -EncodedCommand so quoting survives guestcontrol
-    intact (a plain `-Command` string loses its double quotes in transit)."""
+    intact (a plain `-Command` string loses its double quotes in transit).
+    `-NoProfile` keeps this very session out of the transcripts it reads."""
     cfg = VM_LAB
     attacker_ip = cfg["attacker_ip"]
-    # Scan PSReadLine history for an inbound-block command aimed at the attacker
-    # IP. We match either the taught New-NetFirewallRule or a netsh advfirewall
-    # rule, both lowercased, requiring the IP and a Block action on the line.
     ps = (
         "$ErrorActionPreference='SilentlyContinue';$m=0;"
-        "$h=Join-Path $env:APPDATA "
-        "'Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt';"
-        "if(Test-Path $h){foreach($l in Get-Content $h){"
-        "$t=$l.ToLower();"
+        f"$d='{_CF_LOG_DIR}';"
+        "if(Test-Path $d){foreach($f in Get-ChildItem $d -Filter *.txt){"
+        "foreach($l in Get-Content $f.FullName){$t=$l.ToLower();"
         f"if($t.Contains('{attacker_ip}') -and $t.Contains('block') -and "
-        "($t.Contains('new-netfirewallrule') -or $t.Contains('netsh'))){$m=1}}}"
+        "($t.Contains('new-netfirewallrule') -or $t.Contains('netsh'))){$m=1}}}}"
         ";$m"
     )
     encoded = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
     proc = _guest_run(
         cfg["target_vm"], cfg["target_user"], cfg["target_pass"],
-        r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-        ["-NoProfile", "-EncodedCommand", encoded],
-        timeout=30,
+        _POWERSHELL, ["-NoProfile", "-EncodedCommand", encoded], timeout=30,
     )
     if proc.returncode != 0:
         return False

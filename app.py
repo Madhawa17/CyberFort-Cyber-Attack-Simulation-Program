@@ -518,6 +518,13 @@ def _range_boot(box_id: str):
                 wait_seconds=cfg["boot_wait_seconds"],
             )
             RANGE["target_runtime_ip"] = ip or box["target_ip"]
+            # Arm command detection: install the transcript profile so the
+            # student's block command is captured for scoring (best-effort).
+            try:
+                if not vm_lab.setup_command_logging():
+                    print("[range:boot] command logging setup did not confirm")
+            except Exception as exc:
+                print(f"[range:boot] command logging setup failed: {exc}")
             # bring the target's desktop into the browser (noVNC via websockify)
             try:
                 if vm_lab.start_vnc_bridge(RANGE["target_runtime_ip"]):
