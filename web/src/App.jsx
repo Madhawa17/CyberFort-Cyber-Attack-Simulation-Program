@@ -16,6 +16,8 @@ import { MyGrowthScreen } from "./components/MyGrowthScreen";
 import { Stage1Screen } from "./components/Stage1Screen";
 import { DesignSystemScreen } from "./components/DesignSystemScreen";
 import { ToastRegion } from "./components/ToastRegion";
+import { CoursePlayer } from "./components/CoursePlayer";
+import { FIRST_LESSON_ID } from "./curriculum";
 
 const DEFAULT_STATUS = {
   boxId: "bulwark",
@@ -97,7 +99,7 @@ const DEFAULT_GROWTH = {
 
 export default function App() {
   const [activeView, setActiveView] = useState("home"); // home | course | range | stage1 | design
-  const [activeStage, setActiveStage] = useState("lab-defense"); // lab-defense | lab-offense | video-* | reading-*
+  const [activeStage, setActiveStage] = useState(FIRST_LESSON_ID); // current lesson id in the curriculum
   const [theme, setTheme] = useState("volt"); // volt | cyan
   const [status, setStatus] = useState(DEFAULT_STATUS);
   const [elapsedSeconds, setElapsedSeconds] = useState(DEFAULT_STATUS.elapsedSeconds);
@@ -412,16 +414,27 @@ export default function App() {
           />
         )}
 
-        {activeView === "growth" && (
-          <MyGrowthScreen
-            growth={growth}
-            onSpawnBox={handleSpawnBox}
-            onOpenStage={openStage}
+        {activeView === "course" && (
+          <CoursePlayer
+            currentLessonId={activeStage}
+            onSelectLesson={setActiveStage}
+            completedIds={completedIds}
+            onMarkComplete={markCourseItemComplete}
             onNavigate={navigateTo}
+            lab={{
+              status,
+              elapsedSeconds,
+              onStopAndReset: handleStopAndReset,
+              onSpawnBox: handleSpawnBox,
+              onLiveMitigate: handleSimulateMitigation,
+              onChangeStep: handleChangeStep,
+              onSubmitCheckpoint: handleSubmitCheckpoint,
+              onCopyText: handleCopyText
+            }}
           />
         )}
 
-        {activeView === "course" && (
+        {false && (
           <div className="course-shell">
             <CourseSidebar
               activeStage={activeStage}

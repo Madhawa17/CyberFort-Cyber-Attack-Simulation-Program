@@ -155,11 +155,11 @@ export function TopBar({
                   type="button"
                   className="mega-item"
                   role="menuitem"
-                  onClick={() => closeAnd(() => onOpenStage("video-flood"))}
+                  onClick={() => closeAnd(() => onOpenStage("m1-what-is-dos"))}
                 >
                   <div>
-                    <strong>Video: Anatomy of a Packet Flood</strong>
-                    <span>Interactive player, speed &amp; live captions</span>
+                    <strong>Video: What Is a DoS Attack?</strong>
+                    <span>Embedded briefing + key takeaways</span>
                   </div>
                   <span className="badge badge--os">Video</span>
                 </button>
@@ -167,11 +167,11 @@ export function TopBar({
                   type="button"
                   className="mega-item"
                   role="menuitem"
-                  onClick={() => closeAnd(() => onOpenStage("reading-netsh"))}
+                  onClick={() => closeAnd(() => onOpenStage("m4-newrule"))}
                 >
                   <div>
-                    <strong>Reading: Windows Firewall Playbook</strong>
-                    <span>Reference commands + Knowledge Check quiz</span>
+                    <strong>Reading: New-NetFirewallRule</strong>
+                    <span>The block command, parameter by parameter</span>
                   </div>
                   <span className="badge badge--os">Reading</span>
                 </button>
@@ -179,27 +179,16 @@ export function TopBar({
                   type="button"
                   className="mega-item"
                   role="menuitem"
-                  onClick={() => closeAnd(() => onNavigate("growth"))}
+                  onClick={() => closeAnd(() => onOpenStage("m5-certificate"))}
                 >
                   <div>
-                    <strong>My Growth &amp; Pending Courses</strong>
-                    <span>Track active, pending &amp; completed tracks</span>
+                    <strong>Final Exam &amp; Certificate</strong>
+                    <span>Pass the exam to earn your DoS Defense certificate</span>
                   </div>
-                  <span className="badge badge--medium">Growth</span>
+                  <span className="badge badge--medium">Cert</span>
                 </button>
               </div>
             )}
-          </div>
-
-          {/* MY GROWTH */}
-          <div className="nav-dropdown-wrap" onMouseEnter={() => setOpenMenu(null)}>
-            <button
-              type="button"
-              className={`cp-nav-link ${activeView === "growth" ? "is-active" : ""}`}
-              onClick={() => closeAnd(() => onNavigate("growth"))}
-            >
-              <span>MY GROWTH</span>
-            </button>
           </div>
 
           {/* STAGE 1 */}

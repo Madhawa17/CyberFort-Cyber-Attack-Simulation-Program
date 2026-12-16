@@ -125,16 +125,16 @@ export function HomeScreen({
             <button
               type="button"
               className="cp-hero-btn cp-hero-btn--solid"
-              onClick={() => onNavigate("range")}
+              onClick={() => onOpenStage("m1-see-attack")}
             >
-              ENTER THE RANGE ↗
+              SEE THE ATTACK ↗
             </button>
             <button
               type="button"
               className="cp-hero-btn cp-hero-btn--outline"
-              onClick={() => onOpenStage("video-flood")}
+              onClick={() => onNavigate("range")}
             >
-              WATCH BRIEFING ▶
+              ENTER THE RANGE ▶
             </button>
           </div>
 
