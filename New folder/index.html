@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="volt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberFort — Coursera Cyber Range &amp; Live VM Operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/components.css" />
+  <link rel="stylesheet" href="styles/layout.css" />
+</head>
+<body>
+  <!-- =======================================================================
+       Global Top Header (Coursera Header Bar x CyberFort Identity)
+       ======================================================================= -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <button type="button" class="cyber-brand" data-screen-target="screen-range" aria-label="CyberFort The Range">
+        <span class="cyber-brand__main">CYBER<span>FORT</span></span>
+        <span class="cyber-brand__sub">RANGE // ACADEMY</span>
+      </button>
+
+      <div class="track-divider" aria-hidden="true"></div>
+      <div class="track-badge">
+        <span>Blue Team &amp; Intrusion Ops</span>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Primary sections">
+      <button type="button" class="nav-tab is-active" data-screen-target="screen-lab-defense">
+        <span>Active Lab · <span id="nav-defense-name">Bulwark</span></span>
+        <span class="pill-live" id="nav-live-pill">LIVE</span>
+      </button>
+      <button type="button" class="nav-tab" data-screen-target="screen-range">
+        The Range
+      </button>
+      <button type="button" class="nav-tab" data-screen-target="screen-lab-offense">
+        Offense Lab · <span id="nav-offense-name">Nightjar</span>
+      </button>
+      <button type="button" class="nav-tab" data-screen-target="screen-stage1">
+        Stage 1
+      </button>
+      <button type="button" class="nav-tab" data-screen-target="screen-design-system">
+        Design System &amp; States
+      </button>
+    </nav>
+
+    <div class="topbar__right">
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm"
+        id="btn-theme-toggle"
+        title="Switch accent theme (Volt / Cyan)"
+      >
+        Theme: Volt
+      </button>
+      <span class="xp-pill" id="topbar-xp">NET-SENTINEL · 1,420 XP</span>
+      <div class="avatar" title="Student Profile">M</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =====================================================================
+         SCREEN 1 (SIGNATURE VIEW): ACTIVE LAB — DEFENSE ("Bulwark")
+         Coursera 3-Pane Learning Player x Cyber Range Operations Console
+         ===================================================================== -->
+    <section id="screen-lab-defense" class="screen is-active" aria-labelledby="defense-box-title">
+      <div class="course-shell">
+        <!-- LEFT PANE: Coursera Course Syllabus & Today's Goal -->
+        <aside class="course-sidebar" aria-label="Course syllabus">
+          <h2 class="course-sidebar__title">Network Defense &amp; Live VM Operations</h2>
+
+          <div class="goal-card">
+            <div class="goal-card__top">
+              <span class="goal-card__label" id="goal-progress-label">Today's Goal · 1/3</span>
+              <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <circle cx="14" cy="14" r="9" stroke="currentColor" style="color: var(--accent-400);" stroke-width="1.5" stroke-dasharray="4 2" />
+                <path d="M14 2V8M14 20V26M2 14H8M20 14H26" stroke="currentColor" style="color: var(--accent-400);" stroke-width="1.5" />
+                <circle cx="14" cy="14" r="2.5" fill="var(--danger-500)" />
+              </svg>
+            </div>
+            <p class="goal-card__sub" id="goal-progress-sub">
+              Finish 2 more items today to lock in your Week 2 streak!
+            </p>
+          </div>
+
+          <!-- Module 1 -->
+          <div class="module-group">
+            <div class="module-group__head">
+              <span class="module-group__kicker">Module 1 · Cleared</span>
+              <span class="mono" style="font-size: 10.5px; color: var(--success-300);">100%</span>
+            </div>
+            <div class="module-group__title">Network Telemetry &amp; Ports</div>
+            <div class="syllabus-list">
+              <button type="button" class="syllabus-item is-done" data-stage-target="stage-video">
+                <span class="syllabus-check">✓</span>
+                <div>
+                  <div class="syllabus-item__name">Listening Ports &amp; Sockets</div>
+                  <div class="syllabus-item__meta">Video · 3 min</div>
+                </div>
+              </button>
+              <button type="button" class="syllabus-item is-done" data-screen-target="screen-stage1">
+                <span class="syllabus-check">✓</span>
+                <div>
+                  <div class="syllabus-item__name">Stage 1: Port Inspection Drill</div>
+                  <div class="syllabus-item__meta">Container Lab · 25 pts</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Module 2 (Active) -->
+          <div class="module-group">
+            <div class="module-group__head">
+              <span class="module-group__kicker">Module 2 · Active</span>
+              <span class="hazard-ticks" style="width: 34px; height: 5px;" aria-hidden="true"></span>
+            </div>
+            <div class="module-group__title">DoS Floods &amp; Host Firewalls</div>
+            <div class="syllabus-list">
+              <button type="button" class="syllabus-item is-done" data-stage-target="stage-video">
+                <span class="syllabus-check">✓</span>
+                <div>
+                  <div class="syllabus-item__name">Anatomy of a Packet Flood</div>
+                  <div class="syllabus-item__meta">Video Briefing · 2 min</div>
+                </div>
+              </button>
+              <button type="button" class="syllabus-item" data-stage-target="stage-reading">
+                <span class="syllabus-check">2</span>
+                <div>
+                  <div class="syllabus-item__name">Windows Firewall (netsh) Guide</div>
+                  <div class="syllabus-item__meta">Reading · 4 min</div>
+                </div>
+              </button>
+              <button type="button" class="syllabus-item is-live is-active" id="syllabus-bulwark" data-stage-target="stage-lab-defense">
+                <span class="syllabus-check" id="syllabus-bulwark-icon">!</span>
+                <div>
+                  <div class="syllabus-item__name">Live Lab: <span id="syllabus-box-name">Bulwark (Win 10)</span></div>
+                  <div class="syllabus-item__meta" id="syllabus-bulwark-meta" style="color: var(--danger-300);">Live VM · 100 pts</div>
+                </div>
+              </button>
+              <button type="button" class="syllabus-item" data-screen-target="screen-lab-offense">
+                <span class="syllabus-check">4</span>
+                <div>
+                  <div class="syllabus-item__name">Offense Lab: Nightjar (Kali)</div>
+                  <div class="syllabus-item__meta">Offense VM · 3 Flags</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- CENTER PANE: Dynamic Course Stage -->
+        <div class="course-stage">
+          <!-- STAGE A: ACTIVE DEFENSE LAB -->
+          <div id="stage-lab-defense" class="stage-panel is-active">
+            <!-- Top HUD Bar -->
+            <div class="lab-hud" role="region" aria-label="Lab telemetry">
+              <div class="lab-hud__identity">
+                <h1 class="kinetic-heading kinetic-heading--accent kinetic-heading--slash" id="defense-box-title" style="margin: 0; font-size: 24px;">
+                  Bulwark
+                </h1>
+                <span class="badge badge--defense">Defense</span>
+                <span class="badge badge--os" id="defense-box-os">Windows 10</span>
+              </div>
+
+              <div class="hud-tiles">
+                <div class="hud-tile">
+                  <span class="hud-tile__label">Elapsed</span>
+                  <span class="hud-tile__value" id="hud-timer">02:14</span>
+                </div>
+
+                <div class="hud-tile hud-tile--score" id="hud-score-tile">
+                  <span class="hud-tile__label">Score</span>
+                  <span class="hud-tile__value" id="hud-score" aria-live="polite">0 / 100</span>
+                </div>
+
+                <div class="status-chip is-live" id="attack-status-chip" role="status" aria-live="assertive">
+                  <span class="status-chip__dot" aria-hidden="true"></span>
+                  <span id="attack-status-text">Attack: LIVE</span>
+                </div>
+
+                <button type="button" class="btn btn--danger btn--sm" id="btn-stop-reset">
+                  Stop &amp; reset box
+                </button>
+              </div>
+            </div>
+
+            <!-- Contextual Alert Banner Slot (swapped by /api/range/status polling) -->
+            <div id="lab-banner-slot" aria-live="polite">
+              <div class="alert-banner alert-banner--attack">
+                <div class="alert-banner__content">
+                  <span class="hazard-tag">/// ALERT</span>
+                  <div><strong>Attack is live</strong> — block the source on the target</div>
+                </div>
+                <span class="mono" id="banner-target-ip" style="font-size: 12px;">TARGET: 10.14.0.10</span>
+              </div>
+            </div>
+
+            <!-- Main Lab Workspace: Live Target Desktop + Guided Lesson Panel -->
+            <div class="lab-split">
+              <!-- LEFT: Live Target Desktop (First-Class Monitor Frame) -->
+              <section class="vm-monitor is-under-attack" id="defense-monitor" aria-label="Live target virtual machine desktop">
+                <div class="vm-monitor__bezel">
+                  <div class="vm-monitor__label-group">
+                    <span class="vm-monitor__live-dot" id="vm-live-dot" aria-hidden="true"></span>
+                    <span>Target desktop · live, clickable</span>
+                  </div>
+                  <div class="vm-monitor__actions">
+                    <span class="mono" id="vm-stream-meta" style="font-size: 11px; color: var(--text-muted);">noVNC · 1280×800</span>
+                    <a
+                      href="#fullscreen-novnc"
+                      class="vm-monitor__fullscreen"
+                      id="btn-fullscreen-vm"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      open full screen ↗
+                    </a>
+                  </div>
+                </div>
+
+                <div class="vm-monitor__stage">
+                  <!-- Real Flask/noVNC iframe (revealed automatically when streamUrl is populated) -->
+                  <iframe
+                    id="vm-iframe"
+                    class="vm-monitor__iframe"
+                    title="Target VM noVNC live desktop"
+                    src="about:blank"
+                    hidden
+                  ></iframe>
+
+                  <!-- Interactive Simulated Target Desktop (used when noVNC streamUrl is empty) -->
+                  <div class="vm-sim-desktop" id="vm-sim-desktop">
+                    <div class="vm-windows">
+                      <div class="vm-win vm-win--attack" id="sim-attack-window">
+                        <div class="vm-win__bar">
+                          <span id="sim-attack-win-title">⚠ Network Attack Monitor — eth0</span>
+                          <span id="sim-attack-win-badge">LIVE</span>
+                        </div>
+                        <div class="vm-win__body">
+                          <div>Inbound Packet Rate</div>
+                          <div class="vm-meter"><div class="vm-meter__fill"></div></div>
+                          <div id="sim-pkt-rate" style="font-size: 20px; font-weight: 700; color: var(--danger-500); margin: 2px 0 6px;">
+                            14,820 pkt/s
+                          </div>
+                          <div>Source IP: <strong id="sim-attacker-ip" style="color: var(--accent-400);">10.14.0.42</strong></div>
+                          <div>Target Port: 80 / 443</div>
+                          <div id="sim-conn-status" style="color: var(--danger-300); margin-top: 6px;">
+                            Service degraded · dropping connections
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="vm-win">
+                        <div class="vm-win__bar">
+                          <span>Administrator: Command Prompt</span>
+                          <span>cmd.exe</span>
+                        </div>
+                        <div class="vm-win__body" style="min-height: 196px;">
+                          <div>Microsoft Windows [Version 10.0.19045]</div>
+                          <div style="margin-top: 10px; color: var(--text-muted);">
+                            C:\Windows\System32&gt; <span id="sim-cmd-typed">_</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="vm-taskbar">
+                      <span id="sim-taskbar-host">⊞ Start · Bulwark-Win10</span>
+                      <span id="sim-taskbar-ip">10.14.0.10 · Connected</span>
+                    </div>
+                  </div>
+
+                  <!-- Overlay: Spawning / Booting -->
+                  <div class="vm-overlay" id="vm-overlay-spawning" role="status" aria-live="polite">
+                    <div class="vm-spinner" aria-hidden="true"></div>
+                    <h2 style="margin: 0 0 6px; font-size: 18px;" id="spawning-title">Starting VMs…</h2>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-secondary);" id="spawning-subtitle">
+                      Provisioning isolated cyber range network for Bulwark.
+                    </p>
+                    <div class="vm-boot-steps">
+                      <div class="vm-boot-step is-done" id="boot-step-queued">
+                        <span>✓</span> <span>Queued…</span>
+                      </div>
+                      <div class="vm-boot-step is-active" id="boot-step-starting">
+                        <span>◌</span> <span>Starting VMs…</span>
+                      </div>
+                      <div class="vm-boot-step" id="boot-step-finding">
+                        <span>○</span> <span>Finding the target…</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Overlay: Error / Failed-to-start -->
+                  <div class="vm-overlay" id="vm-overlay-error" role="alert">
+                    <div style="width: 42px; height: 42px; border-radius: 50%; background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger-300); display: grid; place-items: center; font-weight: 800; margin-bottom: 12px;">
+                      !
+                    </div>
+                    <h2 style="margin: 0 0 6px; font-size: 18px;">Target VM failed to start</h2>
+                    <p style="margin: 0 0 18px; max-width: 360px; font-size: 13px; color: var(--text-secondary);">
+                      The noVNC stream timed out while attaching the virtual network interface.
+                      Stop and reset the box to request a fresh allocation.
+                    </p>
+                    <button type="button" class="btn btn--danger" id="btn-error-retry">
+                      Stop &amp; reset box
+                    </button>
+                  </div>
+
+                  <!-- Overlay: Stopped / Empty -->
+                  <div class="vm-overlay" id="vm-overlay-stopped">
+                    <h2 style="margin: 0 0 6px; font-size: 18px;">Box stopped</h2>
+                    <p style="margin: 0 0 18px; max-width: 340px; font-size: 13px; color: var(--text-secondary);">
+                      This lab VM was shut down and reset to a clean snapshot.
+                    </p>
+                    <div class="row-wrap" style="justify-content: center;">
+                      <button type="button" class="btn btn--primary" id="btn-respawn-box">
+                        Spawn <span id="respawn-box-name">Bulwark</span> ↗
+                      </button>
+                      <button type="button" class="btn btn--secondary" data-screen-target="screen-range">
+                        Browse The Range
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- RIGHT: Guided Lesson Panel (6 Steps) -->
+              <aside class="lesson-panel" aria-label="Guided defense lesson">
+                <div class="lesson-panel__head">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span class="kinetic-heading kinetic-heading--accent" style="font-size: 13px;">
+                      Guided Mission
+                    </span>
+                    <span class="mono" id="lesson-step-counter" style="font-size: 11px; color: var(--text-secondary);">
+                      Step 1 of 6
+                    </span>
+                  </div>
+
+                  <ol class="progress-rail" id="defense-progress-rail">
+                    <li>
+                      <button type="button" class="rail-step is-current" data-step="0" aria-current="step">
+                        <span class="rail-step__dot">1</span><span>Watch</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="rail-step" data-step="1">
+                        <span class="rail-step__dot">2</span><span>Concept</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="rail-step" data-step="2">
+                        <span class="rail-step__dot">3</span><span>Identify</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="rail-step" data-step="3">
+                        <span class="rail-step__dot">4</span><span>Firewall</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="rail-step" data-step="4">
+                        <span class="rail-step__dot">5</span><span>Block</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="rail-step" data-step="5">
+                        <span class="rail-step__dot">6</span><span>Defended</span>
+                      </button>
+                    </li>
+                  </ol>
+                </div>
+
+                <div class="lesson-panel__body">
+                  <!-- Step a: Watch -->
+                  <div class="step-card is-active" data-step-card="0">
+                    <span class="step-card__kind">Step 1 · Live Observation</span>
+                    <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 21px;">
+                      You're Under Attack
+                    </h2>
+                    <div style="padding: 12px; border-radius: var(--radius-md); background: var(--danger-soft); border: 1px solid var(--danger-border);">
+                      <strong style="color: var(--danger-300); display: block; margin-bottom: 4px;">
+                        ⚠ Look at the red Attack Monitor on the VM desktop
+                      </strong>
+                      <span style="font-size: 12.5px; color: var(--text-secondary);">
+                        An external attacker is flooding <code class="mono">eth0</code> above
+                        14,000 pkt/s. Spot the <strong style="color: var(--text-primary);">Source IP</strong> before continuing.
+                      </span>
+                    </div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                      Legitimate connections on ports 80 and 443 are timing out while the flood persists.
+                    </p>
+                    <div class="step-foot">
+                      <span class="mono" id="watch-timer-hint" style="font-size: 11px; color: var(--text-muted);">
+                        Observing live flood…
+                      </span>
+                      <button type="button" class="btn btn--primary" id="btn-step1-continue" disabled>
+                        Continue in 5s
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Step b: Lecture + Video Slot -->
+                  <div class="step-card" data-step-card="1">
+                    <span class="step-card__kind">Step 2 · Concept Briefing</span>
+                    <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 21px;">
+                      What Just Happened?
+                    </h2>
+                    <div class="video-slot">
+                      <img src="frontend/public/assets/video-packet-flood.jpg" alt="Packet flood visual diagram" />
+                      <div class="video-slot__overlay">
+                        <span>▶ VIDEO SLOT · 02:15</span>
+                        <button type="button" class="btn btn--secondary btn--sm" data-stage-target="stage-video">
+                          Open Player ↗
+                        </button>
+                      </div>
+                    </div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                      A <strong>Denial-of-Service (DoS) flood</strong> saturates a host's socket
+                      queue with rapid requests. Blocking the offending source IP at the host firewall
+                      drops malicious traffic before services stall.
+                    </p>
+                    <div class="step-foot">
+                      <button type="button" class="btn btn--ghost" data-goto-step="0">← Back</button>
+                      <button type="button" class="btn btn--primary" data-goto-step="2">Continue</button>
+                    </div>
+                  </div>
+
+                  <!-- Step c: Checkpoint -->
+                  <div class="step-card" data-step-card="2">
+                    <span class="step-card__kind">Step 3 · Checkpoint (+25 pts)</span>
+                    <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 21px;">
+                      Identify The Attacker
+                    </h2>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                      Enter the Source IPv4 address shown in the red Attack Monitor window:
+                    </p>
+                    <form class="checkpoint-box" id="checkpoint-form">
+                      <label for="attacker-ip-input" class="sr-only">Attacker IPv4 address</label>
+                      <div class="checkpoint-row">
+                        <input
+                          type="text"
+                          class="input-mono"
+                          id="attacker-ip-input"
+                          placeholder="e.g. 10.14.0.42"
+                          autocomplete="off"
+                        />
+                        <button type="submit" class="btn btn--primary">Submit</button>
+                      </div>
+                      <div id="checkpoint-feedback" role="status" aria-live="polite" style="font-size: 12px;"></div>
+                      <button type="button" class="btn btn--ghost btn--sm" id="btn-toggle-hint" style="align-self: flex-start; padding: 0 4px;">
+                        Show hint
+                      </button>
+                      <div id="checkpoint-hint" hidden style="font-size: 12px; color: var(--text-secondary);">
+                        Look at the <code>Source IP</code> line in the red Attack Monitor window on the VM (<code class="mono" id="hint-ip-code">10.14.0.42</code>).
+                      </div>
+                    </form>
+                    <div class="step-foot">
+                      <button type="button" class="btn btn--ghost" data-goto-step="1">← Back</button>
+                      <button type="button" class="btn btn--primary" id="btn-step3-continue" disabled data-goto-step="3">
+                        Continue
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Step d: How to defend (Command Block) -->
+                  <div class="step-card" data-step-card="3">
+                    <span class="step-card__kind">Step 4 · Mitigation Playbook</span>
+                    <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 21px;">
+                      How to Defend: Windows Firewall
+                    </h2>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                      In an elevated Command Prompt on the target host, add an inbound <code class="mono">netsh advfirewall</code> block rule:
+                    </p>
+                    <div class="cmd-block">
+                      <div class="cmd-block__head">
+                        <span>Command Prompt (Admin)</span>
+                        <button type="button" class="btn btn--secondary btn--sm" data-copy-target="firewall-cmd-1">Copy</button>
+                      </div>
+                      <pre class="cmd-block__pre" id="firewall-cmd-1">netsh advfirewall firewall add rule name="Block Attacker" dir=in action=block remoteip=10.14.0.42</pre>
+                    </div>
+                    <p style="margin: 0; font-size: 12.5px; color: var(--text-muted);">
+                      This takes effect immediately without rebooting or dropping healthy users.
+                    </p>
+                    <div class="step-foot">
+                      <button type="button" class="btn btn--ghost" data-goto-step="2">← Back</button>
+                      <button type="button" class="btn btn--primary" data-goto-step="4">Next: Block the attacker</button>
+                    </div>
+                  </div>
+
+                  <!-- Step e: Block the attacker (+100 pts) -->
+                  <div class="step-card" data-step-card="4">
+                    <span class="step-card__kind">Step 5 · Hands-on Task (+100 pts)</span>
+                    <h2 class="kinetic-heading kinetic-heading--accent" style="margin: 0; font-size: 21px;">
+                      Block The Attacker (+100 pts)
+                    </h2>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                      Click inside the VM's Administrator Command Prompt and execute:
+                    </p>
+                    <div class="cmd-block">
+                      <div class="cmd-block__head">
+                        <span>Run on Target VM</span>
+                        <button type="button" class="btn btn--secondary btn--sm" data-copy-target="firewall-cmd-2">Copy</button>
+                      </div>
+                      <pre class="cmd-block__pre" id="firewall-cmd-2">netsh advfirewall firewall add rule name="Block Attacker" dir=in action=block remoteip=10.14.0.42</pre>
+                    </div>
+
+                    <div class="task-detector" id="task-detector" role="status" aria-live="polite">
+                      <span id="task-detector-icon" aria-hidden="true">⏳</span>
+                      <span id="task-detector-text">Waiting for you to do this on the VM — ticks green automatically</span>
+                    </div>
+
+                    <div class="step-foot">
+                      <button type="button" class="btn btn--ghost" data-goto-step="3">← Back</button>
+                      <button type="button" class="btn btn--secondary btn--sm" id="btn-simulate-mitigation">
+                        Simulate VM rule detection
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Step f: Defended! -->
+                  <div class="step-card" data-step-card="5">
+                    <span class="step-card__kind" style="color: var(--success-300);">Step 6 · Mitigation Verified</span>
+                    <h2 class="kinetic-heading kinetic-heading--success" style="margin: 0; font-size: 24px;">
+                      Defended!
+                    </h2>
+                    <div style="padding: 18px; border-radius: var(--radius-md); background: var(--success-soft); border: 1px solid var(--success-border); text-align: center;">
+                      <span class="badge badge--easy">Box Held · Traffic Dropped</span>
+                      <div class="mono" id="final-score-readout" style="font-size: 32px; font-weight: 700; color: var(--success-300); margin: 8px 0;">
+                        100 / 100
+                      </div>
+                      <p style="margin: 0; font-size: 12.5px; color: var(--text-secondary);">
+                        Inbound flood from <code class="mono" id="debrief-attacker-ip">10.14.0.42</code> blocked in
+                        <strong class="mono" id="debrief-time">02:41</strong>. Attack status: <strong style="color: var(--success-300);">Stopped</strong>.
+                      </p>
+                    </div>
+                    <div class="step-foot">
+                      <button type="button" class="btn btn--secondary" id="btn-replay-lab">Reset &amp; replay</button>
+                      <button type="button" class="btn btn--primary" data-spawn-box="nightjar">Next Lab: Nightjar ↗</button>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+            </div>
+
+            <!-- QA / Reviewer State Preview Controls (mirrors /api/range/status states) -->
+            <div class="qa-bar" aria-label="System state preview">
+              <span class="mono" style="font-size: 11px; color: var(--text-muted); font-weight: 700;">
+                STATE PREVIEW (/api/range/status)
+              </span>
+              <div class="qa-bar__controls">
+                <button type="button" class="btn btn--secondary btn--sm" data-sim-state="spawning-queued">Queued…</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-sim-state="spawning-starting">Starting VMs…</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-sim-state="spawning-finding">Finding target…</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-sim-state="waiting">Attack: Waiting</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-sim-state="live">Attack: LIVE</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-sim-state="held">Box Held</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-sim-state="error">Error</button>
+                <button type="button" class="btn btn--secondary btn--sm" data-sim-state="stopped">Stopped</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STAGE B: COURSERA VIDEO BRIEFING PLAYER -->
+          <div id="stage-video" class="stage-panel">
+            <div class="video-stage">
+              <div class="video-stage__header">
+                <div>
+                  <span class="mono" style="font-size: 11px; color: var(--accent-400);">MODULE 2 · VIDEO BRIEFING</span>
+                  <h1 class="kinetic-heading kinetic-heading--white" style="display: block; margin: 4px 0 0; font-size: 22px;">
+                    Anatomy of a Network Packet Flood
+                  </h1>
+                </div>
+                <button type="button" class="btn btn--primary" data-stage-target="stage-lab-defense">
+                  Launch Live VM: Bulwark ↗
+                </button>
+              </div>
+              <div class="video-stage__frame">
+                <img src="frontend/public/assets/video-packet-flood.jpg" alt="Packet flood briefing video" />
+                <div class="video-stage__captions">
+                  "Notice how 14,820 inbound packets/sec from 10.14.0.42 saturate the Windows host until blocked."
+                </div>
+                <div class="video-controls">
+                  <div class="scrubber"><div class="scrubber__fill"></div></div>
+                  <div class="video-controls__row">
+                    <span>▶ &nbsp; 00:54 / 02:15</span>
+                    <span>1.25x &nbsp;·&nbsp; CC &nbsp;·&nbsp; HD</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STAGE C: COURSERA STRUCTURED READING PLAYBOOK -->
+          <div id="stage-reading" class="stage-panel">
+            <div class="lesson-panel" style="padding: 24px;">
+              <span class="mono" style="font-size: 11px; color: var(--accent-400);">MODULE 2 · FIELD PLAYBOOK</span>
+              <h1 class="kinetic-heading kinetic-heading--accent" style="margin: 6px 0 14px; font-size: 26px;">
+                Windows Firewall (netsh) Reference
+              </h1>
+              <p style="color: var(--text-secondary); max-width: 720px; line-height: 1.65; margin: 0 0 14px;">
+                In Windows 10, administrators can isolate an abusive source IP immediately from an
+                elevated Command Prompt without rebooting the host or disrupting other services.
+              </p>
+              <div class="cmd-block" style="max-width: 720px; margin-bottom: 18px;">
+                <div class="cmd-block__head">
+                  <span>Block Specific Remote IP</span>
+                  <button type="button" class="btn btn--secondary btn--sm" data-copy-target="cmd-read-ref">Copy</button>
+                </div>
+                <pre class="cmd-block__pre" id="cmd-read-ref">netsh advfirewall firewall add rule name="Block Attacker" dir=in action=block remoteip=10.14.0.42</pre>
+              </div>
+              <div>
+                <button type="button" class="btn btn--primary" data-stage-target="stage-lab-defense">
+                  Practice on Live VM: Bulwark ↗
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collapsible Utility Drawer (Logs / Notes / Files) -->
+          <div class="utility-drawer" id="utility-drawer" aria-live="polite">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <strong id="drawer-title" style="color: var(--accent-400);">Lab Telemetry Logs</strong>
+              <button type="button" class="btn btn--ghost btn--sm" id="btn-close-drawer">Close ✕</button>
+            </div>
+            <div id="drawer-body" class="mono" style="font-size: 12px; color: var(--text-secondary);"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT SLIM RAIL: Coursera Utility Icons -->
+        <aside class="utility-rail" aria-label="Lab utility tools">
+          <button type="button" class="rail-tool" data-drawer="logs">
+            <span style="font-size: 15px;">≡</span>
+            <span>Logs</span>
+          </button>
+          <button type="button" class="rail-tool" data-drawer="notes">
+            <span style="font-size: 15px;">✎</span>
+            <span>Notes</span>
+          </button>
+          <button type="button" class="rail-tool" data-drawer="files">
+            <span style="font-size: 15px;">▤</span>
+            <span>Files</span>
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 2: THE RANGE (Landing / Box List — edgerunner_coursera_academy_range)
+         ===================================================================== -->
+    <section id="screen-range" class="screen" aria-labelledby="range-heading">
+      <div class="page-container">
+        <!-- Specialization Hero Banner + Certification Progress Card -->
+        <div class="range-hero-grid">
+          <div>
+            <div style="display: inline-flex; align-items: center; gap: 10px;">
+              <span class="hazard-tag">/// THE RANGE</span>
+              <span class="hazard-ticks" aria-hidden="true"></span>
+            </div>
+            <h1 class="kinetic-heading kinetic-heading--accent kinetic-heading--slash" id="range-heading" style="display: block; font-size: 34px; margin: 10px 0 8px;">
+              Defend Real Machines Under Live Fire
+            </h1>
+            <p style="margin: 0 0 18px; color: var(--text-secondary); max-width: 640px;">
+              Isolated Windows and Linux virtual machines streamed live in your browser. Defend
+              under active packet floods or break into targets from Kali. New to CLI &amp; networking?
+            </p>
+            <div class="row-wrap">
+              <button type="button" class="btn btn--primary" data-screen-target="screen-lab-defense">
+                Resume Active Lab: Bulwark ↗
+              </button>
+              <button type="button" class="btn btn--secondary" data-screen-target="screen-stage1">
+                Stage 1: Beginner Challenges →
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-progress">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none" style="position: absolute; right: 16px; top: 14px; opacity: 0.85;" aria-hidden="true">
+              <circle cx="24" cy="24" r="14" stroke="currentColor" style="color: var(--accent-400);" stroke-width="1.5" stroke-dasharray="6 3" />
+              <path d="M24 2V14M24 34V46M2 24H14M34 24H46" stroke="currentColor" style="color: var(--accent-400);" stroke-width="2" />
+              <circle cx="24" cy="24" r="3" fill="var(--danger-500)" />
+            </svg>
+            <div class="mono" style="font-size: 11px; color: var(--accent-400); font-weight: 700;">
+              CERTIFICATION PROGRESS // 68%
+            </div>
+            <div style="font-size: 16px; font-weight: 700; margin-top: 4px;">
+              Blue Team &amp; Intrusion Ops
+            </div>
+            <div class="pbar"><div class="pbar-fill"></div></div>
+            <div class="mono" style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted);">
+              <span>8 / 12 Labs Cleared</span>
+              <span style="color: var(--success-300);">Next Exam: Bulwark VM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Academy Syllabus + Box Grid -->
+        <div class="range-academy-grid">
+          <aside class="range-syllabus-panel" aria-label="Specialization syllabus">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="kinetic-heading kinetic-heading--accent" style="font-size: 13px;">Course Syllabus</span>
+              <span class="mono" style="font-size: 10.5px; color: var(--text-muted);">4 WEEKS</span>
+            </div>
+            <div class="module-item is-done">
+              <div class="mono" style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;">
+                <span>MODULE 01 · COMPLETED</span><span style="color: var(--success-300);">100%</span>
+              </div>
+              <div style="font-size: 13px; font-weight: 600;">Network Telemetry &amp; Ports</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">2 Videos · 1 Stage-1 Container Drill</div>
+            </div>
+            <div class="module-item is-current">
+              <div class="mono" style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px;">
+                <span style="color: var(--accent-400);">MODULE 02 · IN PROGRESS</span>
+                <span style="color: var(--danger-300);">LIVE LAB</span>
+              </div>
+              <div style="font-size: 13px; font-weight: 600;">DoS Floods &amp; Host Firewalls</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">1 Lecture · 1 Checkpoint · Bulwark VM</div>
+            </div>
+            <div class="module-item">
+              <div class="mono" style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;">
+                <span>MODULE 03 · ACTIVE</span><span>1 / 3 FLAGS</span>
+              </div>
+              <div style="font-size: 13px; font-weight: 600;">Kali Recon &amp; Flag Capture</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">nmap Enumeration · Nightjar VM</div>
+            </div>
+            <div class="module-item">
+              <div class="mono" style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;">
+                <span>MODULE 04 · CAPSTONE</span><span>READY</span>
+              </div>
+              <div style="font-size: 13px; font-weight: 600;">Active Directory Containment</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">Timed Incident Response · Ironclad DC</div>
+            </div>
+          </aside>
+
+          <div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px;">
+              <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 20px;">
+                Select Target Box
+              </h2>
+              <div class="row-wrap" role="group" aria-label="Filter boxes by type" style="background: var(--bg-surface); padding: 3px; border-radius: var(--radius-md); border: 1px solid var(--border-default);">
+                <button type="button" class="btn btn--primary btn--sm" data-box-filter="all">All (6)</button>
+                <button type="button" class="btn btn--ghost btn--sm" data-box-filter="defense">Defense (3)</button>
+                <button type="button" class="btn btn--ghost btn--sm" data-box-filter="offense">Offense (3)</button>
+              </div>
+            </div>
+
+            <div class="box-grid" id="range-box-grid">
+              <!-- Box 1: Bulwark -->
+              <article class="box-card" data-box-type="defense">
+                <div class="box-card__art" style="background-image: url('frontend/public/assets/box-defense-bulwark.jpg');">
+                  <span class="badge badge--defense">Defense</span>
+                  <span class="badge badge--easy">Easy</span>
+                </div>
+                <div class="box-card__body">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <h3 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 19px;">Bulwark</h3>
+                    <span class="badge badge--os">Windows 10</span>
+                  </div>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Watch a live SYN/UDP flood hit eth0, trace the attacker IP, and deploy a Windows Firewall block rule.
+                  </p>
+                </div>
+                <div class="box-card__footer">
+                  <span class="mono" style="font-size: 12px; color: var(--text-secondary);">easy · 100 pts</span>
+                  <button type="button" class="btn btn--primary btn--sm" data-spawn-box="bulwark">Spawn ↗</button>
+                </div>
+              </article>
+
+              <!-- Box 2: Nightjar -->
+              <article class="box-card" data-box-type="offense">
+                <div class="box-card__art" style="background-image: url('frontend/public/assets/box-offense-nightjar.jpg');">
+                  <span class="badge badge--offense">Offense</span>
+                  <span class="badge badge--easy">Easy</span>
+                </div>
+                <div class="box-card__body">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <h3 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 19px;">Nightjar</h3>
+                    <span class="badge badge--os">Debian 12</span>
+                  </div>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Scan an exposed internal web panel from Kali Linux and capture three system flags.
+                  </p>
+                </div>
+                <div class="box-card__footer">
+                  <span class="mono" style="font-size: 12px; color: var(--text-secondary);">easy · 100 pts</span>
+                  <button type="button" class="btn btn--primary btn--sm" data-spawn-box="nightjar">Spawn ↗</button>
+                </div>
+              </article>
+
+              <!-- Box 3: Bastion Gate -->
+              <article class="box-card" data-box-type="defense">
+                <div class="box-card__art" style="background-image: url('frontend/public/assets/box-defense-bulwark.jpg');">
+                  <span class="badge badge--defense">Defense</span>
+                  <span class="badge badge--medium">Medium</span>
+                </div>
+                <div class="box-card__body">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <h3 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 19px;">Bastion Gate</h3>
+                    <span class="badge badge--os">Ubuntu 22.04</span>
+                  </div>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Detect SSH brute-force attempts in auth logs and lock down sshd + firewall rules.
+                  </p>
+                </div>
+                <div class="box-card__footer">
+                  <span class="mono" style="font-size: 12px; color: var(--text-secondary);">medium · 150 pts</span>
+                  <button type="button" class="btn btn--primary btn--sm" data-spawn-box="bastion-gate">Spawn ↗</button>
+                </div>
+              </article>
+
+              <!-- Box 4: Glasshouse -->
+              <article class="box-card" data-box-type="offense">
+                <div class="box-card__art" style="background-image: url('frontend/public/assets/box-offense-nightjar.jpg');">
+                  <span class="badge badge--offense">Offense</span>
+                  <span class="badge badge--medium">Medium</span>
+                </div>
+                <div class="box-card__body">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <h3 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 19px;">Glasshouse</h3>
+                    <span class="badge badge--os">Ubuntu 22.04</span>
+                  </div>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Pivot through misconfigured Redis credentials from Kali to capture three flags.
+                  </p>
+                </div>
+                <div class="box-card__footer">
+                  <span class="mono" style="font-size: 12px; color: var(--text-secondary);">medium · 150 pts</span>
+                  <button type="button" class="btn btn--primary btn--sm" data-spawn-box="glasshouse">Spawn ↗</button>
+                </div>
+              </article>
+
+              <!-- Box 5: Ironclad DC -->
+              <article class="box-card" data-box-type="defense">
+                <div class="box-card__art" style="background-image: url('frontend/public/assets/box-defense-bulwark.jpg');">
+                  <span class="badge badge--defense">Defense</span>
+                  <span class="badge badge--hard">Hard</span>
+                </div>
+                <div class="box-card__body">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <h3 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 19px;">Ironclad DC</h3>
+                    <span class="badge badge--os">Win Server 2019</span>
+                  </div>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Contain lateral SMB enumeration and neutralize a rogue scheduled persistence task.
+                  </p>
+                </div>
+                <div class="box-card__footer">
+                  <span class="mono" style="font-size: 12px; color: var(--text-secondary);">hard · 200 pts</span>
+                  <button type="button" class="btn btn--primary btn--sm" data-spawn-box="ironclad-dc">Spawn ↗</button>
+                </div>
+              </article>
+
+              <!-- Box 6: Vaultline -->
+              <article class="box-card" data-box-type="offense">
+                <div class="box-card__art" style="background-image: url('frontend/public/assets/box-offense-nightjar.jpg');">
+                  <span class="badge badge--offense">Offense</span>
+                  <span class="badge badge--hard">Hard</span>
+                </div>
+                <div class="box-card__body">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <h3 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 19px;">Vaultline</h3>
+                    <span class="badge badge--os">Windows 10</span>
+                  </div>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Exploit an unquoted Windows service path from Kali and extract the admin flag.
+                  </p>
+                </div>
+                <div class="box-card__footer">
+                  <span class="mono" style="font-size: 12px; color: var(--text-secondary);">hard · 200 pts</span>
+                  <button type="button" class="btn btn--primary btn--sm" data-spawn-box="vaultline">Spawn ↗</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 3: OFFENSE LAB VARIANT ("Nightjar")
+         ===================================================================== -->
+    <section id="screen-lab-offense" class="screen" aria-labelledby="offense-box-title">
+      <div class="page-container" style="padding-top: 18px;">
+        <div class="lab-hud" style="margin-bottom: 12px;" role="region" aria-label="Offense lab telemetry">
+          <div class="lab-hud__identity">
+            <h1 class="kinetic-heading kinetic-heading--white kinetic-heading--slash" id="offense-box-title" style="margin: 0; font-size: 24px;">
+              Nightjar
+            </h1>
+            <span class="badge badge--offense">Offense</span>
+            <span class="badge badge--os" id="offense-box-os">Kali Attacker → Debian 12</span>
+          </div>
+
+          <div class="hud-tiles">
+            <div class="hud-tile">
+              <span class="hud-tile__label">Elapsed</span>
+              <span class="hud-tile__value" id="offense-timer">09:42</span>
+            </div>
+            <div class="hud-tile hud-tile--score" id="offense-score-tile">
+              <span class="hud-tile__label">Score</span>
+              <span class="hud-tile__value" id="offense-score-val" aria-live="polite">30 / 100</span>
+            </div>
+            <div class="status-chip is-held" role="status">
+              <span class="status-chip__dot" aria-hidden="true"></span>
+              <span>Target: Online</span>
+            </div>
+            <button type="button" class="btn btn--danger btn--sm" id="btn-offense-stop">
+              Stop &amp; reset box
+            </button>
+          </div>
+        </div>
+
+        <div class="alert-banner alert-banner--info" style="margin-bottom: 14px;">
+          <div class="alert-banner__content">
+            <span aria-hidden="true">⌘</span>
+            <div>
+              <strong>Kali Attacker Ready</strong> — enumerate target <code class="mono" id="offense-target-ip">10.14.2.18</code> and capture flags.
+            </div>
+          </div>
+          <span class="mono" style="font-size: 12px;" id="offense-banner-ip">TARGET: 10.14.2.18</span>
+        </div>
+
+        <div class="lab-split">
+          <section class="vm-monitor" style="border-color: var(--offense-border);" aria-label="Live Kali attacker desktop">
+            <div class="vm-monitor__bezel">
+              <div class="vm-monitor__label-group">
+                <span class="vm-monitor__live-dot" aria-hidden="true"></span>
+                <span>Target desktop · live, clickable</span>
+              </div>
+              <div class="vm-monitor__actions">
+                <span class="mono" style="font-size: 11px; color: var(--text-muted);">Kali noVNC · 10.14.2.5</span>
+                <a href="#fullscreen-kali" class="vm-monitor__fullscreen" target="_blank" rel="noopener noreferrer">
+                  open full screen ↗
+                </a>
+              </div>
+            </div>
+            <div class="vm-monitor__stage">
+              <div class="vm-sim-desktop" style="background: linear-gradient(160deg, #0a121d 0%, #060a10 100%);">
+                <div class="vm-win">
+                  <div class="vm-win__bar">
+                    <span id="kali-win-title">kali@attacker: ~/nightjar</span>
+                    <span>zsh</span>
+                  </div>
+                  <div class="vm-win__body" style="min-height: 280px; line-height: 1.65;">
+                    <div style="color: var(--defense-300);">┌──(kali㉿attacker)-[~/nightjar]</div>
+                    <div>└─$ nmap -sV <span id="kali-nmap-ip">10.14.2.18</span></div>
+                    <div style="color: var(--text-muted); margin: 6px 0;">
+                      22/tcp &nbsp;&nbsp;open &nbsp;ssh &nbsp;&nbsp;&nbsp;&nbsp;OpenSSH 9.2p1 Debian<br />
+                      8080/tcp open &nbsp;http &nbsp;&nbsp;&nbsp;Werkzeug httpd 2.2.3
+                    </div>
+                    <div style="color: var(--defense-300);">┌──(kali㉿attacker)-[~/nightjar]</div>
+                    <div>└─$ cat user.txt</div>
+                    <div style="color: var(--success-300);">CF{n1ghtj4r_f00th0ld_9c21}</div>
+                  </div>
+                </div>
+                <div class="vm-taskbar">
+                  <span>Kali Linux · Attacker Console</span>
+                  <span id="kali-taskbar-target">Target: 10.14.2.18</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside class="lesson-panel" aria-label="Offense objectives and flags">
+            <div class="lesson-panel__head">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="kinetic-heading kinetic-heading--accent" style="font-size: 13px;">
+                  Offense Objectives
+                </span>
+                <span class="mono" id="flags-count-label" style="font-size: 11px; color: var(--text-secondary);">
+                  1 / 3 flags captured
+                </span>
+              </div>
+              <div class="flags-progress" role="progressbar" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100" id="flags-progress-bar">
+                <div class="flags-progress__fill" id="flags-progress-fill" style="width: 30%;"></div>
+              </div>
+            </div>
+
+            <div class="lesson-panel__body" style="gap: 12px;">
+              <div class="cmd-block">
+                <div class="cmd-block__head">
+                  <span>Starter Recon (from Kali)</span>
+                  <button type="button" class="btn btn--secondary btn--sm" data-copy-target="kali-recon-cmd">Copy</button>
+                </div>
+                <pre class="cmd-block__pre" id="kali-recon-cmd">nmap -sC -sV 10.14.2.18</pre>
+              </div>
+
+              <ul class="flag-list" id="offense-flag-list">
+                <li class="flag-item is-captured" data-flag-id="user" data-flag-pts="30">
+                  <div>
+                    <div style="font-weight: 600; font-size: 13px;">✓ User Foothold</div>
+                    <div class="mono" style="font-size: 11px; color: var(--text-muted);">/home/deploy/user.txt</div>
+                  </div>
+                  <span class="mono" style="font-size: 12px; color: var(--success-300); font-weight: 700;">30 pts · Captured</span>
+                </li>
+                <li class="flag-item" data-flag-id="config" data-flag-pts="30">
+                  <div>
+                    <div style="font-weight: 600; font-size: 13px;">○ Service Secret</div>
+                    <div class="mono" style="font-size: 11px; color: var(--text-muted);">/etc/nightjar/config.flag</div>
+                  </div>
+                  <button type="button" class="btn btn--secondary btn--sm" data-capture-flag="config">30 pts · Capture</button>
+                </li>
+                <li class="flag-item" data-flag-id="root" data-flag-pts="40">
+                  <div>
+                    <div style="font-weight: 600; font-size: 13px;">○ Root Escalation</div>
+                    <div class="mono" style="font-size: 11px; color: var(--text-muted);">/root/root.txt</div>
+                  </div>
+                  <button type="button" class="btn btn--secondary btn--sm" data-capture-flag="root">40 pts · Capture</button>
+                </li>
+              </ul>
+
+              <form class="checkpoint-box" id="flag-submit-form" style="margin-top: auto;">
+                <label for="flag-input" style="font-size: 12px; font-weight: 600;">Submit captured flag token</label>
+                <div class="checkpoint-row">
+                  <input id="flag-input" type="text" class="input-mono" placeholder="CF{...}" autocomplete="off" />
+                  <button type="submit" class="btn btn--primary">Submit</button>
+                </div>
+                <div id="flag-feedback" role="status" aria-live="polite" style="font-size: 12px;"></div>
+              </form>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 4: STAGE 1 (Containerized Beginner Challenges)
+         ===================================================================== -->
+    <section id="screen-stage1" class="screen" aria-labelledby="stage1-heading">
+      <div class="page-container">
+        <div style="margin-bottom: 22px;">
+          <span class="hazard-tag">/// STAGE 1</span>
+          <h1 class="kinetic-heading kinetic-heading--accent" id="stage1-heading" style="display: block; font-size: 30px; margin: 8px 0 6px;">
+            Containerized Beginner Drills
+          </h1>
+          <p style="margin: 0; color: var(--text-secondary);">
+            Fast, lightweight exercises to build core CLI and firewall fluency before entering
+            <button type="button" class="btn btn--ghost btn--sm" data-screen-target="screen-range" style="color: var(--accent-400); padding: 0 6px;">
+              The Range →
+            </button>
+          </p>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 12px;" id="stage1-list">
+          <div class="lab-hud">
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                <strong>1. Inspecting Listening Ports with ss &amp; netstat</strong>
+                <span class="badge badge--easy">Solved · 25 pts</span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-secondary);">
+                Identify rogue processes bound to external interfaces inside a Linux container.
+              </div>
+            </div>
+            <button type="button" class="btn btn--secondary btn--sm" data-stage1-toggle="ports-ss">Completed ✓</button>
+          </div>
+
+          <div class="lab-hud">
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                <strong>2. Reading Firewall Rules (iptables / netsh)</strong>
+                <span class="badge badge--defense">10 min · 25 pts</span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-secondary);">
+                Predict whether sample packets are allowed or dropped by an ordered rule chain.
+              </div>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" data-stage1-toggle="firewall-rules">Launch &amp; Complete</button>
+          </div>
+
+          <div class="lab-hud">
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                <strong>3. Spotting a Flood in Packet Captures</strong>
+                <span class="badge badge--defense">15 min · 50 pts</span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-secondary);">
+                Use tcpdump filters to isolate high-rate SYN traffic from normal HTTP requests.
+              </div>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" data-stage1-toggle="packet-flood">Launch &amp; Complete</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SCREEN 5: DESIGN SYSTEM & ANNOTATED STATES SHEET
+         ===================================================================== -->
+    <section id="screen-design-system" class="screen" aria-labelledby="ds-heading">
+      <div class="page-container">
+        <div style="margin-bottom: 22px;">
+          <span class="hazard-tag">/// DESIGN SYSTEM</span>
+          <h1 class="kinetic-heading kinetic-heading--accent" id="ds-heading" style="display: block; font-size: 30px; margin: 8px 0 6px;">
+            Tokens, Components &amp; Annotated States
+          </h1>
+          <p style="margin: 0; color: var(--text-secondary);">
+            Class-driven HTML + CSS components engineered for Flask's 3-second
+            <code class="mono">/api/range/status</code> polling loop.
+          </p>
+        </div>
+
+        <div class="ds-section">
+          <h2 style="margin: 0 0 12px; font-size: 17px;">1. Color Tokens, Typography &amp; Spacing</h2>
+          <div class="ds-grid">
+            <div class="ds-card">
+              <div class="ds-card__label">Surfaces &amp; Borders</div>
+              <div class="swatch-row"><span class="swatch" style="background: var(--bg-canvas);"></span><span class="mono" style="font-size: 12px;">--bg-canvas #07080b</span></div>
+              <div class="swatch-row"><span class="swatch" style="background: var(--bg-surface);"></span><span class="mono" style="font-size: 12px;">--bg-surface #0d0f15</span></div>
+              <div class="swatch-row"><span class="swatch" style="background: var(--bg-elevated);"></span><span class="mono" style="font-size: 12px;">--bg-elevated #141720</span></div>
+              <div class="swatch-row"><span class="swatch" style="background: var(--bg-terminal);"></span><span class="mono" style="font-size: 12px;">--bg-terminal #050608</span></div>
+            </div>
+
+            <div class="ds-card">
+              <div class="ds-card__label">Semantic Accents (Volt &amp; Cyan Modes)</div>
+              <div class="swatch-row"><span class="swatch" style="background: var(--accent-400);"></span><span class="mono" style="font-size: 12px;">--accent-400 (Primary Action)</span></div>
+              <div class="swatch-row"><span class="swatch" style="background: var(--danger-500);"></span><span class="mono" style="font-size: 12px;">--danger-500 (Under Attack)</span></div>
+              <div class="swatch-row"><span class="swatch" style="background: var(--success-400);"></span><span class="mono" style="font-size: 12px;">--success-400 (Held / Solved)</span></div>
+              <div class="swatch-row"><span class="swatch" style="background: var(--defense-400);"></span><span class="mono" style="font-size: 12px;">--defense-400 / --offense-400</span></div>
+            </div>
+
+            <div class="ds-card">
+              <div class="ds-card__label">Buttons &amp; Badges</div>
+              <div class="row-wrap" style="margin-bottom: 12px;">
+                <button type="button" class="btn btn--primary btn--sm">Spawn ↗</button>
+                <button type="button" class="btn btn--secondary btn--sm">Copy</button>
+                <button type="button" class="btn btn--danger btn--sm">Stop &amp; reset</button>
+              </div>
+              <div class="row-wrap">
+                <span class="badge badge--defense">Defense</span>
+                <span class="badge badge--offense">Offense</span>
+                <span class="badge badge--os">Windows 10</span>
+                <span class="badge badge--easy">Easy</span>
+                <span class="badge badge--medium">Medium</span>
+                <span class="badge badge--hard">Hard</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ds-section">
+          <h2 style="margin: 0 0 12px; font-size: 17px;">2. System States &amp; Live Detection</h2>
+          <div class="ds-grid" style="margin-bottom: 14px;">
+            <div class="ds-card">
+              <div class="ds-card__label">Attack Status Chips</div>
+              <div class="row-wrap">
+                <div class="status-chip is-waiting"><span class="status-chip__dot"></span><span>Attack: Waiting</span></div>
+                <div class="status-chip is-live"><span class="status-chip__dot"></span><span>Attack: LIVE</span></div>
+                <div class="status-chip is-held"><span class="status-chip__dot"></span><span>Mitigated · Held</span></div>
+                <div class="status-chip is-stopped"><span class="status-chip__dot"></span><span>Stopped</span></div>
+              </div>
+            </div>
+
+            <div class="ds-card">
+              <div class="ds-card__label">Task Detector &amp; Toast</div>
+              <div class="task-detector" style="margin-bottom: 8px;">
+                <span>⏳</span>
+                <span>Waiting for you to do this on the VM — ticks green automatically</span>
+              </div>
+              <div class="task-detector is-detected" style="margin-bottom: 10px;">
+                <span>✓</span>
+                <span>Mitigation detected — rule active (+100 pts)</span>
+              </div>
+              <button type="button" class="btn btn--secondary btn--sm" id="btn-demo-toast">
+                Trigger score toast
+              </button>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="alert-banner alert-banner--attack">
+              <div class="alert-banner__content">
+                <span class="hazard-tag">/// ALERT</span>
+                <span><strong>Attack is live</strong> — block the source on the target</span>
+              </div>
+            </div>
+            <div class="alert-banner alert-banner--success">
+              <div class="alert-banner__content">
+                <span>✓</span>
+                <span><strong>Box held</strong> — mitigation detected, flood traffic dropped to 0 pkt/s</span>
+              </div>
+            </div>
+            <div class="alert-banner alert-banner--error">
+              <div class="alert-banner__content">
+                <span>!</span>
+                <span><strong>Failed to start</strong> — hypervisor allocation timed out</span>
+              </div>
+              <button type="button" class="btn btn--danger btn--sm">Stop &amp; reset box</button>
+            </div>
+            <div class="empty-state">
+              <strong>No active box running</strong>
+              <p style="margin: 6px 0 14px; font-size: 13px; color: var(--text-secondary);">
+                Select a box from The Range to spin up an isolated VM environment.
+              </p>
+              <button type="button" class="btn btn--primary btn--sm" data-screen-target="screen-range">
+                Browse The Range
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

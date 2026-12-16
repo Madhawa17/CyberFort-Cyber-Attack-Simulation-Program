@@ -1,0 +1,184 @@
+/* ==========================================================================
+   CyberFort Design System — Tokens
+   Inspired by Cyberpunk.net (void obsidian + #FCEE0A + #00F0FF + #FF003C)
+   paired with Coursera-style structured learning legibility.
+   Supports both:
+     - [data-theme="volt"] (Default: Cyberpunk.net Yellow + Ice Cyan + Crimson)
+     - [data-theme="cyan"] (Classic SOC: Slate-black + Electric Cyan)
+   ========================================================================== */
+
+:root {
+  /* Surfaces (Cyberpunk.net Void Obsidian & Layered HUD Panels) */
+  --bg-canvas: #040507;
+  --bg-surface: #0b0d13;
+  --bg-elevated: #12151f;
+  --bg-card: #0e1119;
+  --bg-terminal: #030406;
+  --bg-overlay: rgba(4, 5, 7, 0.92);
+
+  /* Hairline Borders */
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-default: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.34);
+
+  /* Text (WCAG AA+ contrast on dark panels) */
+  --text-primary: #f5f7fa;
+  --text-secondary: #b4bed0;
+  --text-muted: #7c889e;
+  --text-inverse: #040507;
+
+  /* Primary Accent — Cyberpunk.net Electric Yellow (#FCEE0A) */
+  --accent-300: #fff44f;
+  --accent-400: #fcee0a;
+  --accent-500: #e5d800;
+  --accent-soft: rgba(252, 238, 10, 0.1);
+  --accent-border: rgba(252, 238, 10, 0.5);
+  --accent-glow: 0 0 18px rgba(252, 238, 10, 0.28);
+  --border-focus: #00f0ff;
+
+  /* Secondary Cyber HUD Accent — Ice Cyan (#00F0FF) */
+  --cyber-cyan: #00f0ff;
+  --cyber-cyan-soft: rgba(0, 240, 255, 0.11);
+  --cyber-cyan-border: rgba(0, 240, 255, 0.45);
+  --cyber-cyan-glow: 0 0 16px rgba(0, 240, 255, 0.24);
+
+  /* Danger / Under Attack — Neon Crimson (#FF003C) */
+  --danger-300: #ff8fa8;
+  --danger-400: #ff3b69;
+  --danger-500: #ff003c;
+  --danger-soft: rgba(255, 0, 60, 0.15);
+  --danger-border: rgba(255, 0, 60, 0.58);
+  --danger-glow: 0 0 22px rgba(255, 0, 60, 0.28);
+
+  /* Success / Held / Solved */
+  --success-300: #6effb0;
+  --success-400: #00e676;
+  --success-500: #00c853;
+  --success-soft: rgba(0, 230, 118, 0.12);
+  --success-border: rgba(0, 230, 118, 0.45);
+  --success-glow: 0 0 18px rgba(0, 230, 118, 0.22);
+
+  /* Warning / Waiting */
+  --warning-300: #fde047;
+  --warning-400: #facc15;
+  --warning-soft: rgba(250, 204, 21, 0.12);
+  --warning-border: rgba(250, 204, 21, 0.42);
+
+  /* Type Badges */
+  --defense-300: #67f7ff;
+  --defense-soft: rgba(0, 240, 255, 0.12);
+  --defense-border: rgba(0, 240, 255, 0.46);
+
+  --offense-300: #d8b4fe;
+  --offense-soft: rgba(168, 85, 247, 0.14);
+  --offense-border: rgba(192, 132, 252, 0.46);
+
+  /* Typography */
+  --font-display: "Rajdhani", "Chakra Petch", sans-serif;
+  --font-kinetic: "Chakra Petch", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing & Radii */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.78);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+
+  /* Signature Cyberpunk.net 45-degree chamfered clip-paths */
+  --clip-chamfer-sm: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  --clip-chamfer-md: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  --clip-chamfer-lg: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+}
+
+/* Optional Clean SOC Cyan Theme */
+html[data-theme="cyan"] {
+  --bg-canvas: #080b10;
+  --bg-surface: #0e131b;
+  --bg-elevated: #141b26;
+  --bg-card: #111722;
+  --accent-300: #67e8f9;
+  --accent-400: #22d3ee;
+  --accent-500: #06b6d4;
+  --accent-soft: rgba(34, 211, 238, 0.11);
+  --accent-border: rgba(34, 211, 238, 0.36);
+  --accent-glow: 0 0 18px rgba(34, 211, 238, 0.22);
+  --cyber-cyan: #22d3ee;
+  --cyber-cyan-soft: rgba(34, 211, 238, 0.11);
+  --cyber-cyan-border: rgba(34, 211, 238, 0.36);
+  --border-focus: #22d3ee;
+  --danger-300: #fca5a5;
+  --danger-400: #f87171;
+  --danger-500: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.13);
+  --danger-border: rgba(248, 113, 113, 0.4);
+  --success-300: #6ee7b7;
+  --success-400: #34d399;
+  --success-500: #10b981;
+  --success-soft: rgba(16, 185, 129, 0.12);
+  --success-border: rgba(52, 211, 153, 0.36);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 90% 6%, rgba(255, 0, 60, 0.14), transparent 36%),
+    radial-gradient(circle at 12% 88%, rgba(0, 240, 255, 0.08), transparent 40%),
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: auto, auto, 36px 36px, 36px 36px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

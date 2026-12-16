@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>CyberFort — Edgerunner Vibe × Active Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #060608;
+    --panel: #0d0e13;
+    --panel-2: #14161f;
+    --volt: #fcee09;
+    --crimson: #ff1e38;
+    --emerald: #00ff85;
+    --cyan: #22d3ee;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: rgba(255,255,255,0.13);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    width: 1440px;
+    height: 900px;
+    overflow: hidden;
+    background: var(--ink);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    position: relative;
+  }
+  .bg-slash {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,30,56,0.18), transparent 45%),
+      radial-gradient(circle at 86% 85%, rgba(252,238,9,0.1), transparent 45%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 32px);
+    z-index: 0;
+  }
+  .shell {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0 30px 24px;
+  }
+  .topbar {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(252,238,9,0.24);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    background: var(--volt);
+    color: #000;
+    display: grid;
+    place-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 13px;
+    clip-path: polygon(0 0, 82% 0, 100% 24%, 100% 100%, 18% 100%, 0 76%);
+  }
+  .crumbs {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .crumbs span { color: var(--volt); }
+  /* HUD */
+  .hud {
+    margin-top: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    clip-path: polygon(0 0, 99% 0, 100% 18%, 100% 100%, 1% 100%, 0 82%);
+  }
+  .hud-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hud-title {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    text-transform: uppercase;
+  }
+  .badge-def { background: rgba(34,211,238,0.14); color: var(--cyan); border: 1px solid rgba(34,211,238,0.45); }
+  .badge-os { background: #191c26; color: #cbd5e1; border: 1px solid var(--border); }
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .stat-tile {
+    background: #08090c;
+    border: 1px solid var(--border);
+    padding: 5px 14px;
+    min-width: 105px;
+  }
+  .stat-lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .stat-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .live-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(255,30,56,0.18);
+    border: 1px solid var(--crimson);
+    color: #ff8091;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    box-shadow: 0 0 18px rgba(255,30,56,0.28);
+  }
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--crimson);
+    box-shadow: 0 0 10px var(--crimson);
+  }
+  .abort-btn {
+    background: transparent;
+    border: 1px solid rgba(255,30,56,0.6);
+    color: #ff8091;
+    padding: 8px 14px;
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  /* Hazard Attack Banner */
+  .hazard-banner {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 16px;
+    background: linear-gradient(90deg, rgba(255,30,56,0.22), rgba(255,30,56,0.06));
+    border: 1px solid rgba(255,30,56,0.7);
+    border-left: 6px solid var(--crimson);
+    font-size: 13px;
+  }
+  .hazard-stripes {
+    display: inline-block;
+    padding: 2px 8px;
+    background: repeating-linear-gradient(-45deg, var(--crimson) 0 6px, #000 6px 11px);
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    margin-right: 10px;
+  }
+  /* Workspace */
+  .workspace {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1.48fr 0.94fr;
+    gap: 18px;
+    flex: 1;
+    min-height: 0;
+  }
+  .monitor {
+    background: var(--panel);
+    border: 1px solid rgba(255,30,56,0.65);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .monitor::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 18px;
+    height: 18px;
+    border-right: 3px solid var(--volt);
+    border-bottom: 3px solid var(--volt);
+  }
+  .bezel {
+    height: 40px;
+    background: #12141c;
+    border-bottom: 1px solid var(--border);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .bezel-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .stream-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+  }
+  .stage {
+    flex: 1;
+    background:
+      radial-gradient(circle at 75% 25%, rgba(34,211,238,0.09), transparent 45%),
+      linear-gradient(155deg, #091324 0%, #06090f 100%);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .vm-windows {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 18px;
+    height: calc(100% - 34px);
+    align-items: start;
+  }
+  .win {
+    background: rgba(10,12,18,0.95);
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+  .win.attack {
+    border-color: var(--crimson);
+  }
+  .win-bar {
+    padding: 7px 12px;
+    background: #171a24;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+  }
+  .win.attack .win-bar {
+    background: #2f0d15;
+    color: #ff8a98;
+  }
+  .win-body {
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .rate-big {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--crimson);
+    margin: 4px 0 8px;
+  }
+  .graph {
+    height: 105px;
+    background: #08090d;
+    border: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .taskbar {
+    height: 30px;
+    background: #06070a;
+    border-top: 1px solid var(--border);
+    margin: 0 -24px -24px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  /* Right Coursera-meets-Edgerunner Guided Lesson */
+  .lesson {
+    background: var(--panel);
+    border: 1px solid rgba(252,238,9,0.45);
+    display: flex;
+    flex-direction: column;
+  }
+  .lesson-head {
+    padding: 14px 18px;
+    background: #12141c;
+    border-bottom: 1px solid var(--border);
+  }
+  .lesson-eyebrow {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--volt);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .rail {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  .r-step {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .r-dot {
+    width: 22px;
+    height: 22px;
+    margin: 0 auto 5px;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid #3f4656;
+    background: #0a0b0f;
+    font-weight: 700;
+  }
+  .r-step.done .r-dot {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: rgba(0,255,133,0.1);
+  }
+  .r-step.current .r-dot {
+    border-color: var(--volt);
+    background: var(--volt);
+    color: #000;
+    box-shadow: 0 0 12px rgba(252,238,9,0.45);
+  }
+  .r-step.current { color: var(--volt); font-weight: 700; }
+  .lesson-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+  }
+  .step-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--volt);
+    text-transform: uppercase;
+  }
+  .step-title {
+    margin: 0;
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .step-desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
+  .cmd-card {
+    background: #050608;
+    border: 1px solid rgba(252,238,9,0.38);
+  }
+  .cmd-head {
+    padding: 7px 12px;
+    background: #13151e;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .copy-btn {
+    background: var(--volt);
+    color: #000;
+    border: 0;
+    padding: 4px 10px;
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .cmd-pre {
+    margin: 0;
+    padding: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--volt);
+    white-space: pre-wrap;
+  }
+  .detector {
+    padding: 12px 14px;
+    background: rgba(252,238,9,0.09);
+    border: 1px solid rgba(252,238,9,0.5);
+    border-left: 4px solid var(--volt);
+    font-size: 13px;
+    color: #fef08a;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lesson-foot {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <div class="bg-slash"></div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">CF</div>
+        <span>CYBER<span style="color: var(--volt);">FORT</span></span>
+      </div>
+      <div class="crumbs">
+        COURSE: NETWORK DEFENSE &nbsp;/&nbsp; MODULE 02 &nbsp;/&nbsp; <span>BULWARK LAB</span>
+      </div>
+      <div class="crumbs" style="color: var(--emerald);">
+        XP BOOST: +250 ON CLEAR
+      </div>
+    </header>
+
+    <div class="hud">
+      <div class="hud-left">
+        <h1 class="hud-title">Bulwark</h1>
+        <span class="badge badge-def">DEFENSE</span>
+        <span class="badge badge-os">Windows 10</span>
+      </div>
+      <div class="hud-right">
+        <div class="stat-tile">
+          <div class="stat-lbl">Elapsed</div>
+          <div class="stat-val">02:14</div>
+        </div>
+        <div class="stat-tile" style="border-color: rgba(252,238,9,0.45);">
+          <div class="stat-lbl">Score</div>
+          <div class="stat-val" style="color: var(--volt);">25 / 100</div>
+        </div>
+        <div class="live-chip">
+          <span class="live-dot"></span>
+          <span>Attack: LIVE</span>
+        </div>
+        <button class="abort-btn">Stop &amp; reset box</button>
+      </div>
+    </div>
+
+    <div class="hazard-banner">
+      <div>
+        <span class="hazard-stripes">/// ALERT</span>
+        <strong>Attack is live</strong> — block the source on the target VM immediately
+      </div>
+      <span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#ff9ea9;">
+        TARGET: 10.14.0.10 · SRC: 10.14.0.42
+      </span>
+    </div>
+
+    <div class="workspace">
+      <section class="monitor">
+        <div class="bezel">
+          <div class="bezel-left">
+            <span class="stream-dot"></span>
+            <span>Target desktop · live, clickable</span>
+          </div>
+          <div style="display:flex; gap:14px; align-items:center;">
+            <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted);">noVNC · 1280×800</span>
+            <span style="font-family:'Chakra Petch',sans-serif; font-weight:700; color:var(--volt); font-size:12px;">OPEN FULL SCREEN ↗</span>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="vm-windows">
+            <div class="win attack">
+              <div class="win-bar">
+                <span>⚠ Network Attack Monitor — eth0</span>
+                <span>LIVE FLOOD</span>
+              </div>
+              <div class="win-body">
+                <div style="color:#9ca3af; font-size:11px;">INBOUND PACKET RATE</div>
+                <div class="rate-big">14,820 pkt/s</div>
+                <div class="graph">
+                  <svg viewBox="0 0 320 100" width="100%" height="100%" preserveAspectRatio="none">
+                    <polyline fill="rgba(255,30,56,0.18)" stroke="#ff1e38" stroke-width="2.5"
+                      points="0,85 35,82 70,84 105,78 140,80 175,20 205,65 230,24 265,18 295,28 320,14 320,100 0,100" />
+                  </svg>
+                </div>
+                <div>Source IP: <strong style="color:var(--volt);">10.14.0.42</strong></div>
+                <div>Target Port: 80 / 443</div>
+                <div>Status: <span style="color:#ff8091;">SYN/UDP Flood Active</span></div>
+              </div>
+            </div>
+
+            <div class="win">
+              <div class="win-bar">
+                <span>Administrator: Command Prompt</span>
+                <span>cmd.exe</span>
+              </div>
+              <div class="win-body" style="min-height:290px;">
+                <div style="color:#9ca3af;">Microsoft Windows [Version 10.0.19045]</div>
+                <div style="margin-top:12px;">C:\Windows\System32&gt; <span style="background:var(--volt); color:#000; padding:0 3px;">&nbsp;</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="taskbar">
+            <span>⊞ Start · Bulwark-Win10</span>
+            <span>10.14.0.10 · Connected</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="lesson">
+        <div class="lesson-head">
+          <div class="lesson-eyebrow">
+            <span>GUIDED DEFENSE MISSION</span>
+            <span>STEP 5 OF 6</span>
+          </div>
+          <div class="rail">
+            <div class="r-step done"><div class="r-dot">✓</div>Watch</div>
+            <div class="r-step done"><div class="r-dot">✓</div>Concept</div>
+            <div class="r-step done"><div class="r-dot">✓</div>Identify</div>
+            <div class="r-step done"><div class="r-dot">✓</div>Firewall</div>
+            <div class="r-step current"><div class="r-dot">5</div>Block</div>
+            <div class="r-step"><div class="r-dot">6</div>Defended</div>
+          </div>
+        </div>
+
+        <div class="lesson-body">
+          <div class="step-tag">Step 05 · Hands-on Mitigation (+75 pts)</div>
+          <h2 class="step-title">Block the attacker (+100 pts)</h2>
+          <p class="step-desc">
+            Click inside the <strong>Administrator: Command Prompt</strong> on the live target
+            desktop and execute the Windows Firewall rule below to drop inbound flood packets:
+          </p>
+
+          <div class="cmd-card">
+            <div class="cmd-head">
+              <span>RUN ON TARGET VM</span>
+              <button class="copy-btn">COPY CMD</button>
+            </div>
+            <pre class="cmd-pre">netsh advfirewall firewall add rule name="Block Attacker" dir=in action=block remoteip=10.14.0.42</pre>
+          </div>
+
+          <div class="detector">
+            <span>⏳</span>
+            <span>Waiting for you to do this on the VM — ticks green automatically</span>
+          </div>
+
+          <div class="lesson-foot">
+            <span>← Back to Step 4</span>
+            <span style="font-family:'JetBrains Mono',monospace; color:var(--cyan);">POLLING /api/range/status (3s)</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

@@ -28,7 +28,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, send_from_directory
 
 import config
 import vm_lab
@@ -52,6 +52,12 @@ app = Flask(__name__)
 # a local time in the past and dropped as "missed".
 scheduler = BackgroundScheduler(timezone="UTC")
 scheduler.start()
+
+# Built React SPA (the new presentation front end). Lives in "New folder/
+# frontend/dist" inside the project; served at "/" and "/assets/..." below.
+_FE_DIST = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "New folder", "frontend", "dist"
+)
 
 # ---------------------------------------------------------------------------
 # Config
@@ -204,7 +210,18 @@ def stop_lab_internal(lab_id: str):
 
 @app.route("/")
 def index():
+    # The React SPA (New folder/frontend/dist) is the presentation layer. Serve
+    # its built index.html at the site root when it exists; fall back to the
+    # original server-rendered landing page otherwise.
+    if os.path.isfile(os.path.join(_FE_DIST, "index.html")):
+        return send_from_directory(_FE_DIST, "index.html")
     return render_template("index.html")
+
+
+@app.route("/assets/<path:filename>")
+def fe_assets(filename):
+    """Static assets (JS/CSS bundles and images) for the React SPA."""
+    return send_from_directory(os.path.join(_FE_DIST, "assets"), filename)
 
 
 @app.route("/api/lab/start", methods=["POST"])
@@ -745,6 +762,353 @@ def range_lesson_answer():
 def range_stop_route():
     threading.Thread(target=_range_stop, daemon=True).start()
     return jsonify({"status": "stopping"})
+
+
+# ===========================================================================
+# Front-end adapter — the React SPA (served at "/") polls a flat, camelCase
+# API. These routes map that API onto the RANGE engine above. They are purely
+# additive: every route above is unchanged, so the legacy /range page still
+# works. The DoS-relevant fields (boxState, attackStatus, streamUrl, score,
+# mitigated) are driven by the REAL VM lab; currentStep is front-end-local.
+# ===========================================================================
+
+# Presentation flags the RANGE engine doesn't track itself. Reset on spawn/stop.
+_FE = {"checkpoint_solved": False, "override_held": False}
+
+_OS_BY_BOX = {b["id"]: b["os"] for b in boxes.BOXES}
+
+# The React "Range" catalog: the one real, spawnable box (Bulwark / DoS) plus
+# the other attack types as locked "coming soon" cards — the concept is
+# presented without building those labs yet.
+_COMING_SOON = [
+    {"id": "cs-phishing", "name": "Anglerfish", "type": "offense",
+     "os": "Web / Email", "difficulty": "easy", "points": 100, "comingSoon": True,
+     "description": "Credential-harvesting phishing simulation — spot the spoofed "
+                    "sender and the lookalike lure page before you submit."},
+    {"id": "cs-dns", "name": "Hollowroot", "type": "defense",
+     "os": "Linux / BIND", "difficulty": "medium", "points": 150, "comingSoon": True,
+     "description": "DNS cache poisoning & amplification — detect spoofed answers "
+                    "and lock the resolver down to trusted upstreams."},
+    {"id": "cs-malware", "name": "Cindershell", "type": "defense",
+     "os": "Windows 10", "difficulty": "medium", "points": 150, "comingSoon": True,
+     "description": "Triage a malware dropper's persistence, kill the process, and "
+                    "remove the scheduled task it planted."},
+    {"id": "cs-bruteforce", "name": "Bastion Gate", "type": "defense",
+     "os": "Ubuntu 22.04", "difficulty": "medium", "points": 150, "comingSoon": True,
+     "description": "Spot an SSH brute-force in the auth logs, then lock down sshd "
+                    "and UFW to stop it."},
+    {"id": "cs-ad", "name": "Ironclad DC", "type": "defense",
+     "os": "Windows Server 2019", "difficulty": "hard", "points": 200, "comingSoon": True,
+     "description": "Contain lateral SMB movement and terminate a rogue scheduled "
+                    "task on a domain controller."},
+    {"id": "cs-recon", "name": "Nightjar", "type": "offense",
+     "os": "Debian 12", "difficulty": "easy", "points": 100, "comingSoon": True,
+     "description": "Enumerate an exposed internal web panel from Kali and escalate "
+                    "to root to capture the flags."},
+]
+
+_FE_STAGE1 = [
+    {"id": "ports-ss",
+     "title": "1. Inspecting Listening Ports with ss & netstat",
+     "description": "Identify rogue processes bound to external interfaces inside a "
+                    "Linux host.",
+     "duration": "10 min", "points": 25, "solved": True},
+    {"id": "firewall-rules",
+     "title": "2. Reading Firewall Rules (iptables / netsh)",
+     "description": "Predict whether sample packets are allowed or dropped by an "
+                    "ordered rule chain.",
+     "duration": "10 min", "points": 25, "solved": False},
+    {"id": "packet-flood",
+     "title": "3. Spotting a Flood in Packet Captures",
+     "description": "Use capture filters to isolate high-rate traffic from normal "
+                    "HTTP requests.",
+     "duration": "15 min", "points": 50, "solved": False},
+]
+
+
+def _fe_box_card(pub):
+    """boxes.public_view(...) -> the React catalog card shape."""
+    cfg = config.VM_LAB
+    return {
+        "id": pub["id"],
+        "name": pub["name"],
+        "type": pub["type"],
+        "os": pub["os"],
+        "difficulty": pub["difficulty"],
+        "points": pub.get("total_points", 100),
+        "description": pub.get("blurb", ""),
+        "targetIp": cfg["target_ip"],
+        "attackerIp": cfg["attacker_ip"],
+        "comingSoon": False,
+    }
+
+
+def _fe_status_dict():
+    """Map the nested RANGE state onto the flat camelCase status the SPA polls."""
+    cfg = config.VM_LAB
+    box = boxes.BOX_BY_ID.get(RANGE["box_id"]) if RANGE["box_id"] else None
+    box_id = RANGE["box_id"] or "bulwark"
+    rstatus = RANGE["status"]
+    if rstatus == "booting":
+        box_state = "spawning"
+    elif rstatus == "running":
+        box_state = "running"
+    elif rstatus == "error":
+        box_state = "error"
+    else:
+        box_state = "stopped"
+
+    low = (RANGE.get("message") or "").lower()
+    if "starting vm" in low:
+        spawn_phase = "starting"
+    elif "finding" in low:
+        spawn_phase = "finding"
+    else:
+        spawn_phase = "queued"
+
+    mitigated = _FE["override_held"] or bool(
+        RANGE.get("objective") and RANGE["objective"]["status"] == "solved"
+    )
+    if box_state == "spawning":
+        attack_status = "waiting"
+    elif box_state != "running":
+        attack_status = "stopped"
+    elif mitigated:
+        attack_status = "held"
+    elif RANGE.get("attack_live"):
+        attack_status = "live"
+    else:
+        attack_status = "waiting"
+
+    stream_url = ""
+    if RANGE.get("vnc_ready"):
+        stream_url = (f"http://{cfg['bridge_host']}:{cfg['bridge_port']}"
+                      f"/vnc.html?autoconnect=1&resize=scale&reconnect=1")
+
+    elapsed = 0
+    if RANGE["started_at"]:
+        elapsed = int((datetime.utcnow()
+                       - datetime.fromisoformat(RANGE["started_at"])).total_seconds())
+
+    max_score = (RANGE["objective"]["points"] if RANGE.get("objective")
+                 else (box["points"] if box else 100))
+
+    return {
+        "boxId": box_id,
+        "boxName": box["name"] if box else "Bulwark",
+        "boxType": RANGE["box_type"] or "defense",
+        "boxOs": _OS_BY_BOX.get(box_id, "Windows 10"),
+        "targetIp": (RANGE.get("target_runtime_ip")
+                     or (box["target_ip"] if box else cfg["target_ip"])),
+        "attackerIp": cfg["attacker_ip"],
+        "boxState": box_state,
+        "spawnPhase": spawn_phase,
+        "attackStatus": attack_status,
+        "score": RANGE["score"],
+        "maxScore": max_score,
+        "elapsedSeconds": elapsed,
+        "checkpointSolved": _FE["checkpoint_solved"],
+        "mitigated": mitigated,
+        "streamUrl": stream_url,
+        "message": RANGE.get("message") or "",
+        # currentStep is intentionally omitted — it is a front-end-local lesson
+        # pointer the SPA preserves across polls.
+        "flags": [],
+    }
+
+
+@app.route("/api/fe/status")
+def fe_status():
+    return jsonify(_fe_status_dict())
+
+
+@app.route("/api/fe/boxes")
+def fe_boxes():
+    real = [_fe_box_card(boxes.public_view(b)) for b in boxes.BOXES]
+    return jsonify({"boxes": real + _COMING_SOON})
+
+
+@app.route("/api/fe/spawn", methods=["POST"])
+def fe_spawn():
+    data = request.get_json(silent=True) or {}
+    box_id = data.get("boxId") or data.get("box_id")
+    box = boxes.BOX_BY_ID.get(box_id)
+    if not box:
+        return jsonify({"error": "This box is coming soon — not spawnable yet."}), 404
+    with _range_lock:
+        if RANGE["active"]:
+            if RANGE["box_id"] == box_id:
+                return jsonify(_fe_status_dict())  # already running this box
+            return jsonify({"error": "Another box is already running; stop it first."}), 409
+        _range_reset()
+        _FE["checkpoint_solved"] = False
+        _FE["override_held"] = False
+        RANGE.update(
+            active=True, box_id=box_id, box_type=box["type"],
+            status="booting", started_at=datetime.utcnow().isoformat(),
+            message="Queued…",
+        )
+    threading.Thread(target=_range_boot, args=(box_id,), daemon=True).start()
+    return jsonify(_fe_status_dict())
+
+
+@app.route("/api/fe/stop", methods=["POST"])
+def fe_stop():
+    _FE["checkpoint_solved"] = False
+    _FE["override_held"] = False
+    threading.Thread(target=_range_stop, daemon=True).start()
+    snap = _fe_status_dict()
+    snap["boxState"] = "stopped"
+    snap["attackStatus"] = "stopped"
+    return jsonify(snap)
+
+
+@app.route("/api/fe/step", methods=["POST"])
+def fe_step():
+    # The lesson step pointer is front-end-local; nothing to persist here.
+    return jsonify(_fe_status_dict())
+
+
+@app.route("/api/fe/checkpoint", methods=["POST"])
+def fe_checkpoint():
+    data = request.get_json(silent=True) or {}
+    answer = (data.get("answer") or "").strip()
+    expected = config.VM_LAB["attacker_ip"]
+    if answer == expected:
+        _FE["checkpoint_solved"] = True
+        return jsonify({"ok": True,
+                        "message": f"Correct — {expected} is the flood source. +25 pts.",
+                        "status": _fe_status_dict()})
+    return jsonify({"ok": False,
+                    "message": "Not quite. Read the Source IP in the red Attack "
+                               "Monitor window on the VM desktop.",
+                    "status": _fe_status_dict()})
+
+
+@app.route("/api/fe/mitigate", methods=["POST"])
+def fe_mitigate():
+    # Presenter aid: force the "held / defended" win-state without performing
+    # the real in-VM block. Real detection (the lesson worker watching the live
+    # VM) still sets this on its own when the student runs the real command.
+    if RANGE.get("objective"):
+        RANGE["objective"]["status"] = "solved"
+        RANGE["score"] = RANGE["objective"]["points"]
+    else:
+        _FE["override_held"] = True
+    return jsonify({"ok": True, "awarded": 100, "status": _fe_status_dict()})
+
+
+@app.route("/api/fe/flag", methods=["POST"])
+def fe_flag():
+    data = request.get_json(silent=True) or {}
+    token = (data.get("token") or data.get("flag") or "").strip()
+    if not RANGE["active"] or RANGE["box_type"] != "offense":
+        return jsonify({"ok": False, "awarded": 0,
+                        "message": "No offense box running.",
+                        "status": _fe_status_dict()}), 400
+    for fid, value in RANGE["_flag_values"].items():
+        if token == value:
+            slot = RANGE["flags"][fid]
+            if slot["captured"]:
+                return jsonify({"ok": True, "awarded": 0,
+                                "message": f"{slot['label']} already captured.",
+                                "status": _fe_status_dict()})
+            slot["captured"] = True
+            RANGE["score"] += slot["points"]
+            return jsonify({"ok": True, "awarded": slot["points"],
+                            "message": f"+{slot['points']} pts — {slot['label']} captured!",
+                            "status": _fe_status_dict()})
+    return jsonify({"ok": False, "awarded": 0, "message": "Invalid flag token.",
+                    "status": _fe_status_dict()}), 400
+
+
+@app.route("/api/fe/simulate", methods=["POST"])
+def fe_simulate():
+    # The SPA's QA state-preview buttons. We never fake the real VM lab, so just
+    # return the real current status.
+    return jsonify(_fe_status_dict())
+
+
+@app.route("/api/fe/stage1")
+def fe_stage1():
+    return jsonify({"challenges": _FE_STAGE1})
+
+
+@app.route("/api/fe/stage1/<challenge_id>/complete", methods=["POST"])
+def fe_stage1_complete(challenge_id):
+    for item in _FE_STAGE1:
+        if item["id"] == challenge_id:
+            item["solved"] = True
+    return jsonify({"challenges": _FE_STAGE1})
+
+
+@app.route("/api/fe/telemetry")
+def fe_telemetry():
+    st = _fe_status_dict()
+    is_live = st["boxType"] == "defense" and st["attackStatus"] == "live"
+    peak = config.VM_LAB["attack_rate_pps"]
+    wall = [{"hour": f"{h:02d}:00",
+             "operatives": 420 + (h * 47) % 380,
+             "instructors": 18 + (h * 5) % 24,
+             "pps": (peak if (is_live and h >= 20) else 2400 + (h * 610) % 7200),
+             "spike": bool(is_live and h >= 21)} for h in range(24)]
+    return jsonify({
+        "activeOperatives": 14820 + (1 if st["boxState"] == "running" else 0),
+        "commandInstructors": 64,
+        "liveVms": 312 + (1 if st["boxState"] == "running" else 0),
+        "attacksMitigatedToday": 1894 + (1 if st["mitigated"] else 0),
+        "wall": wall,
+    })
+
+
+@app.route("/api/fe/growth")
+def fe_growth():
+    st = _fe_status_dict()
+    stage1_done = sum(1 for c in _FE_STAGE1 if c["solved"])
+    defense_pct = 100 if st["mitigated"] else (55 if st["checkpointSolved"] else 35)
+    xp = (1420 + stage1_done * 25 + (250 if st["mitigated"] else 0)
+          + (25 if st["checkpointSolved"] else 0))
+    courses = [
+        {"id": "course-defense-ops",
+         "title": "Network Defense & Live VM Operations",
+         "instructor": "Cmdr. Vance · Blue Team Lead",
+         "status": "completed" if st["mitigated"] else "in_progress",
+         "progress": defense_pct, "target": "Bulwark (Windows 10)",
+         "boxId": "bulwark", "actionStage": "lab-defense",
+         "hoursLeft": "Cleared" if st["mitigated"] else "0h 15m"},
+        {"id": "course-stage1",
+         "title": "Stage 1: Network Telemetry & Listening Ports",
+         "instructor": "CyberFort Core Faculty",
+         "status": "completed" if stage1_done == len(_FE_STAGE1) else "in_progress",
+         "progress": int((stage1_done / max(1, len(_FE_STAGE1))) * 100),
+         "target": "3 Container Drills", "boxId": None,
+         "actionView": "stage1", "hoursLeft": "25m"},
+        {"id": "course-phishing",
+         "title": "Social Engineering & Phishing Defense",
+         "instructor": "Coming Soon", "status": "pending", "progress": 0,
+         "target": "Anglerfish (Coming soon)", "boxId": None, "hoursLeft": "Soon"},
+        {"id": "course-dns",
+         "title": "DNS Attacks: Poisoning & Amplification",
+         "instructor": "Coming Soon", "status": "pending", "progress": 0,
+         "target": "Hollowroot (Coming soon)", "boxId": None, "hoursLeft": "Soon"},
+        {"id": "course-malware",
+         "title": "Malware Triage & Persistence Removal",
+         "instructor": "Coming Soon", "status": "pending", "progress": 0,
+         "target": "Cindershell (Coming soon)", "boxId": None, "hoursLeft": "Soon"},
+    ]
+    skills = [
+        {"name": "Host Firewalls (netsh / New-NetFirewallRule)",
+         "pct": 92 if st["mitigated"] else 64},
+        {"name": "Packet Flood Triage", "pct": 88 if st["checkpointSolved"] else 54},
+        {"name": "Linux Port & Socket Audit", "pct": 60 + stage1_done * 12},
+        {"name": "Phishing Recognition", "pct": 30},
+        {"name": "DNS & Resolver Hardening", "pct": 22},
+    ]
+    return jsonify({
+        "rank": "NET-SENTINEL · TIER 02",
+        "xp": xp, "streakDays": 6, "courses": courses, "skills": skills,
+        "weeklyXp": [140, 210, 185, 290, 240, 320, 190 + (120 if st["mitigated"] else 0)],
+    })
 
 
 if __name__ == "__main__":

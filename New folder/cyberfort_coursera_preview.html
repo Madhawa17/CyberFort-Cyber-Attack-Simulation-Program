@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberFort — Coursera Course Player × Cyber Range</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* ========================================================================
+       CyberFort: Coursera 3-Pane Learning Player × Edgerunner Graphic Energy
+       - Selective kinetic/slashed lettering on Brand, Section & Mission Headers
+       - Clean Inter + JetBrains Mono on all syllabus items, lessons, & CLI
+       ======================================================================== */
+    :root {
+      --bg-ink: #07080b;
+      --bg-surface: #0d0f15;
+      --bg-elevated: #141720;
+      --bg-card: #10131b;
+      --bg-terminal: #050608;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-default: rgba(255, 255, 255, 0.16);
+
+      --volt: #fcee09;
+      --volt-soft: rgba(252, 238, 9, 0.1);
+      --volt-border: rgba(252, 238, 9, 0.45);
+
+      --crimson: #ff1e38;
+      --crimson-soft: rgba(255, 30, 56, 0.14);
+      --crimson-border: rgba(255, 30, 56, 0.5);
+
+      --emerald: #00e676;
+      --emerald-soft: rgba(0, 230, 118, 0.12);
+      --emerald-border: rgba(0, 230, 118, 0.42);
+
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
+      --cyan-border: rgba(34, 211, 238, 0.42);
+
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.12);
+      --violet-border: rgba(167, 139, 250, 0.42);
+
+      --text-primary: #f4f6fa;
+      --text-secondary: #aeb8c9;
+      --text-muted: #768399;
+
+      --font-display: "Chakra Petch", sans-serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-ink);
+      background-image:
+        radial-gradient(circle at 92% 8%, rgba(255, 30, 56, 0.12), transparent 36%),
+        radial-gradient(circle at 8% 90%, rgba(252, 238, 9, 0.05), transparent 38%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* ========================================================================
+       Selective Kinetic / Slashed Display Typography (Used on Headers Only)
+       ======================================================================== */
+    .cyber-brand {
+      display: inline-flex;
+      flex-direction: column;
+      line-height: 1;
+      text-decoration: none;
+    }
+
+    .cyber-brand__main {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-style: italic;
+      font-size: 22px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--volt);
+      text-shadow: 2px 2px 0 var(--crimson);
+      transform: skewX(-10deg);
+      position: relative;
+      display: inline-block;
+      padding-right: 4px;
+    }
+
+    .cyber-brand__main span { color: #fff; }
+
+    .cyber-brand__main::after {
+      content: "";
+      position: absolute;
+      left: -3px;
+      right: -2px;
+      top: 52%;
+      height: 2px;
+      background: var(--bg-ink);
+      transform: rotate(-2.5deg);
+    }
+
+    .cyber-brand__sub {
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #fff;
+      background: var(--crimson);
+      padding: 1px 6px;
+      width: fit-content;
+      transform: skewX(-10deg);
+    }
+
+    /* Medium Kinetic Display Heading for Box Titles, Track Titles, Mission Titles */
+    .kinetic-heading {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.025em;
+      transform: skewX(-7deg);
+      display: inline-block;
+      position: relative;
+    }
+
+    .kinetic-heading--volt {
+      color: var(--volt);
+      text-shadow: 2px 2px 0 rgba(255, 30, 56, 0.78);
+    }
+
+    .kinetic-heading--white {
+      color: #fff;
+      text-shadow: 2px 2px 0 rgba(255, 30, 56, 0.6);
+    }
+
+    .kinetic-heading--slash::after {
+      content: "";
+      position: absolute;
+      left: -2px;
+      right: -2px;
+      top: 53%;
+      height: 2px;
+      background: var(--bg-surface);
+      transform: rotate(-1.5deg);
+      pointer-events: none;
+    }
+
+    .hazard-ticks {
+      display: inline-block;
+      width: 56px;
+      height: 6px;
+      background: repeating-linear-gradient(-55deg, var(--volt) 0 4px, transparent 4px 8px);
+      vertical-align: middle;
+    }
+
+    /* ========================================================================
+       Top Global Header (Coursera Header Bar × CyberFort Identity)
+       ======================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 58px;
+      background: rgba(7, 8, 11, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--volt-border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .topbar__left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .track-divider {
+      height: 22px;
+      width: 1px;
+      background: var(--border-default);
+    }
+
+    .track-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: 140ms ease;
+    }
+
+    .nav-tab:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .nav-tab.is-active {
+      background: var(--volt);
+      color: #050507;
+      font-weight: 700;
+    }
+
+    .pill-live {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: var(--crimson);
+      color: #fff;
+    }
+
+    .topbar__right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .xp-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 4px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald);
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--volt);
+      color: #050507;
+      font-weight: 800;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--crimson);
+    }
+
+    /* ========================================================================
+       Buttons & Badges
+       ======================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 140ms ease;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn--sm { min-height: 30px; padding: 0 11px; font-size: 12px; }
+    .btn--volt {
+      background: var(--volt);
+      color: #050507;
+      font-weight: 700;
+      clip-path: polygon(0 0, 94% 0, 100% 24%, 100% 100%, 6% 100%, 0 76%);
+      border-radius: 2px;
+    }
+    .btn--volt:hover:not(:disabled) {
+      background: #fff34d;
+      box-shadow: 0 0 16px rgba(252, 238, 9, 0.35);
+    }
+    .btn--secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-default);
+    }
+    .btn--secondary:hover:not(:disabled) { border-color: rgba(255,255,255,0.34); }
+    .btn--danger {
+      background: var(--crimson-soft);
+      color: #ff8e9c;
+      border-color: var(--crimson-border);
+    }
+    .btn--danger:hover:not(:disabled) { background: rgba(255,30,56,0.24); color: #fff; }
+    .btn--ghost { background: transparent; color: var(--text-secondary); }
+    .btn--ghost:hover { background: var(--bg-elevated); color: var(--text-primary); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      border: 1px solid var(--border-subtle);
+    }
+    .badge--def { background: var(--cyan-soft); border-color: var(--cyan-border); color: var(--cyan); }
+    .badge--off { background: var(--violet-soft); border-color: var(--violet-border); color: var(--violet); }
+    .badge--os { background: var(--bg-elevated); border-color: var(--border-default); color: var(--text-secondary); text-transform: none; }
+    .badge--easy { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald); }
+
+    /* ========================================================================
+       VIEW 1: COURSERA 3-PANE COURSE + LIVE RANGE PLAYER
+       ======================================================================== */
+    .main-view { display: none; }
+    .main-view.is-active { display: block; }
+
+    .course-shell {
+      display: grid;
+      grid-template-columns: 296px minmax(0, 1fr) 62px;
+      min-height: calc(100vh - 58px);
+    }
+
+    /* LEFT PANE: Coursera Course Sidebar */
+    .course-sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .course-sidebar__title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    /* "Today's goal" Coursera card infused with Volt crosshair */
+    .goal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--volt-border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .goal-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: repeating-linear-gradient(-45deg, var(--volt) 0 6px, #050507 6px 10px);
+    }
+
+    .goal-card__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .goal-card__label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-style: italic;
+      font-size: 13px;
+      color: var(--volt);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .goal-card__sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Module Accordion Items */
+    .module-group {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 12px;
+    }
+
+    .module-group__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .module-group__kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--volt);
+      text-transform: uppercase;
+    }
+
+    .module-group__title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 2px 0 8px;
+    }
+
+    .syllabus-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .syllabus-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-family: inherit;
+      transition: 120ms ease;
+    }
+
+    .syllabus-item:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .syllabus-item.is-active {
+      background: rgba(252, 238, 9, 0.08);
+      border-color: var(--volt-border);
+      color: var(--text-primary);
+    }
+
+    .syllabus-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      border: 1.5px solid var(--border-default);
+      color: var(--text-muted);
+    }
+
+    .syllabus-item.is-done .syllabus-check {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #04130a;
+    }
+
+    .syllabus-item.is-live .syllabus-check {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #fff;
+    }
+
+    .syllabus-item__name {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .syllabus-item__meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* CENTER PANE: Course Content Stage */
+    .course-stage {
+      padding: 18px 22px 32px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stage-panel { display: none; }
+    .stage-panel.is-active { display: block; }
+
+    /* Coursera Video Player Mode (when watching module video) */
+    .video-stage {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .video-stage__header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .video-stage__frame {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      max-height: 520px;
+      width: 100%;
+      background: #040507;
+      overflow: hidden;
+    }
+
+    .video-stage__frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-stage__captions {
+      position: absolute;
+      left: 50%;
+      bottom: 58px;
+      transform: translateX(-50%);
+      background: rgba(5, 6, 8, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 14px;
+      color: #fff;
+      text-align: center;
+      max-width: 82%;
+    }
+
+    .video-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 16px;
+      background: linear-gradient(180deg, transparent, rgba(5, 6, 8, 0.96));
+    }
+
+    .scrubber {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 99px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .scrubber__fill {
+      width: 42%;
+      height: 100%;
+      background: var(--volt);
+    }
+
+    .video-controls__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    /* Active Lab Mode inside Center Stage */
+    .lab-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .hud-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-tile {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 4px 11px;
+      min-width: 86px;
+    }
+
+    .hud-tile__lbl {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .hud-tile__val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      border: 1px solid var(--border-default);
+      background: var(--bg-elevated);
+    }
+
+    .status-chip.is-live {
+      background: var(--crimson-soft);
+      border-color: var(--crimson-border);
+      color: #ff8e9c;
+      box-shadow: 0 0 16px rgba(255, 30, 56, 0.24);
+    }
+
+    .status-chip.is-held {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+    }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .status-chip.is-live .status-dot { background: var(--crimson); animation: pulse 1.3s ease-in-out infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 30, 56, 0.75); }
+      50% { box-shadow: 0 0 0 6px rgba(255, 30, 56, 0); }
+    }
+
+    .alert-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      border-radius: 5px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      border: 1px solid var(--crimson-border);
+      border-left: 5px solid var(--crimson);
+      background: linear-gradient(90deg, rgba(255, 30, 56, 0.16), rgba(255, 30, 56, 0.04));
+      color: #ffb3bc;
+    }
+
+    .alert-banner.is-held {
+      border-color: var(--emerald-border);
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .hazard-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      margin-right: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      background: repeating-linear-gradient(-45deg, var(--crimson) 0 6px, #111 6px 11px);
+    }
+
+    .lab-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 390px);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .vm-monitor {
+      background: var(--bg-surface);
+      border: 1px solid var(--crimson-border);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .vm-monitor.is-held { border-color: var(--emerald-border); }
+
+    .vm-monitor__bezel {
+      height: 38px;
+      padding: 0 14px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .vm-monitor__stage {
+      min-height: 410px;
+      background: linear-gradient(155deg, #0a1426 0%, #05080f 100%);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .vm-windows {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .vm-win {
+      background: rgba(10, 12, 18, 0.95);
+      border: 1px solid var(--border-default);
+      border-radius: 4px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .vm-win--attack { border-color: var(--crimson); }
+    .vm-win--attack.is-held { border-color: var(--emerald); }
+
+    .vm-win__bar {
+      padding: 6px 10px;
+      background: #171a24;
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .vm-win--attack .vm-win__bar { background: #2f0d15; color: #ff8e9c; }
+    .vm-win--attack.is-held .vm-win__bar { background: #0b291d; color: var(--emerald); }
+    .vm-win__body { padding: 12px; line-height: 1.55; color: var(--text-secondary); }
+
+    .vm-taskbar {
+      margin: 0 -18px -18px;
+      height: 28px;
+      padding: 0 14px;
+      background: #050609;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Guided Lesson Panel */
+    .lesson-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--volt-border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .lesson-panel__head {
+      padding: 14px 16px 12px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .progress-rail {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      margin-top: 10px;
+    }
+
+    .rail-step {
+      background: none;
+      border: 0;
+      padding: 2px;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .rail-step__dot {
+      width: 21px;
+      height: 21px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-default);
+      background: var(--bg-ink);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .rail-step.is-current { color: var(--volt); font-weight: 700; }
+    .rail-step.is-current .rail-step__dot { background: var(--volt); border-color: var(--volt); color: #050507; }
+    .rail-step.is-done .rail-step__dot { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald); }
+
+    .lesson-panel__body { padding: 18px; flex: 1; display: flex; flex-direction: column; }
+    .step-card { display: none; flex-direction: column; gap: 12px; flex: 1; }
+    .step-card.is-active { display: flex; }
+
+    .step-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cmd-block {
+      background: var(--bg-terminal);
+      border: 1px solid var(--volt-border);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .cmd-block__head {
+      padding: 5px 10px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .cmd-block__pre {
+      margin: 0;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--volt);
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .input-mono {
+      flex: 1;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-terminal);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .detector {
+      padding: 10px 12px;
+      border-radius: 5px;
+      background: var(--volt-soft);
+      border: 1px solid var(--volt-border);
+      color: #fef08a;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .detector.is-detected {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+    }
+
+    /* RIGHT SLIM UTILITY RAIL (Inspired by Coursera's Transcript / Notes / Files) */
+    .utility-rail {
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-subtle);
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rail-tool {
+      width: 50px;
+      padding: 8px 4px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .rail-tool:hover, .rail-tool.is-open {
+      background: var(--bg-elevated);
+      border-color: var(--volt-border);
+      color: var(--volt);
+    }
+
+    .utility-drawer {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--volt-border);
+      border-radius: 6px;
+    }
+    .utility-drawer.is-open { display: block; }
+
+    /* ========================================================================
+       VIEW 2: THE RANGE (Box Catalog with Hero & Artwork)
+       ======================================================================== */
+    .range-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 24px 56px;
+    }
+
+    .range-hero {
+      position: relative;
+      border: 1px solid var(--volt-border);
+      border-radius: 6px;
+      overflow: hidden;
+      padding: 26px 28px;
+      margin-bottom: 24px;
+      background:
+        linear-gradient(90deg, rgba(7, 8, 11, 0.96) 0%, rgba(14, 16, 22, 0.85) 56%, rgba(14, 16, 22, 0.45) 100%),
+        url("frontend/public/assets/hero-range-banner.jpg") right center / cover no-repeat;
+    }
+
+    .range-hero::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 5px;
+      background: repeating-linear-gradient(-45deg, var(--volt) 0 8px, #050507 8px 14px);
+    }
+
+    .box-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .box-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .box-card:hover { border-color: var(--volt-border); }
+
+    .box-card__art {
+      height: 120px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 10px 14px;
+    }
+
+    .box-card__art::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7, 8, 11, 0.15), rgba(13, 15, 21, 0.92));
+    }
+
+    .box-card__art > * { position: relative; z-index: 1; }
+
+    .toast {
+      position: fixed;
+      right: 76px;
+      bottom: 20px;
+      z-index: 70;
+      padding: 11px 15px;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--volt-border);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+    .toast.is-show { display: block; }
+
+    @media (max-width: 1120px) {
+      .course-shell { grid-template-columns: 1fr; }
+      .course-sidebar, .utility-rail { display: none; }
+      .lab-split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Global Top Bar -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <a href="#course" class="cyber-brand" data-view="view-course">
+        <span class="cyber-brand__main">CYBER<span>FORT</span></span>
+        <span class="cyber-brand__sub">RANGE // ACADEMY</span>
+      </a>
+      <div class="track-divider"></div>
+      <div class="track-badge">
+        <span>Blue Team &amp; Intrusion Ops</span>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Primary sections">
+      <button type="button" class="nav-tab is-active" data-view="view-course">
+        Course &amp; Active Lab <span class="pill-live">LIVE</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="view-range">
+        The Range (Boxes)
+      </button>
+    </nav>
+
+    <div class="topbar__right">
+      <span class="xp-pill">NET-SENTINEL · 1,420 XP</span>
+      <div class="avatar" title="Student Profile">M</div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       VIEW 1: COURSERA 3-PANE COURSE PLAYER × CYBER RANGE
+       ======================================================================= -->
+  <div id="view-course" class="main-view is-active">
+    <div class="course-shell">
+      <!-- LEFT: Coursera Course Syllabus & Today's Goal -->
+      <aside class="course-sidebar" aria-label="Course syllabus">
+        <h2 class="course-sidebar__title">
+          Network Defense &amp; Live VM Operations
+        </h2>
+
+        <div class="goal-card">
+          <div class="goal-card__top">
+            <span class="goal-card__label">Today's Goal · 1/3</span>
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <circle cx="14" cy="14" r="9" stroke="#fcee09" stroke-width="1.5" stroke-dasharray="4 2" />
+              <path d="M14 2V8M14 20V26M2 14H8M20 14H26" stroke="#fcee09" stroke-width="1.5" />
+              <circle cx="14" cy="14" r="2.5" fill="#ff1e38" />
+            </svg>
+          </div>
+          <p class="goal-card__sub">
+            Finish 2 more items today to lock in your Week 2 streak!
+          </p>
+        </div>
+
+        <!-- Module 1 -->
+        <div class="module-group">
+          <div class="module-group__head">
+            <span class="module-group__kicker">Module 1 · Cleared</span>
+            <span class="mono" style="font-size: 10.5px; color: var(--emerald);">100%</span>
+          </div>
+          <div class="module-group__title">Network Telemetry &amp; Ports</div>
+          <div class="syllabus-list">
+            <button type="button" class="syllabus-item is-done" data-stage="stage-video">
+              <span class="syllabus-check">✓</span>
+              <div>
+                <div class="syllabus-item__name">Listening Ports &amp; Sockets</div>
+                <div class="syllabus-item__meta">Video · 3 min</div>
+              </div>
+            </button>
+            <button type="button" class="syllabus-item is-done" data-stage="stage-reading">
+              <span class="syllabus-check">✓</span>
+              <div>
+                <div class="syllabus-item__name">Stage 1: Port Inspection Drill</div>
+                <div class="syllabus-item__meta">Container Lab · 25 pts</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Module 2 (Active) -->
+        <div class="module-group">
+          <div class="module-group__head">
+            <span class="module-group__kicker">Module 2 · Active</span>
+            <span class="hazard-ticks" style="width: 34px; height: 5px;"></span>
+          </div>
+          <div class="module-group__title">DoS Floods &amp; Host Firewalls</div>
+          <div class="syllabus-list">
+            <button type="button" class="syllabus-item is-done" data-stage="stage-video">
+              <span class="syllabus-check">✓</span>
+              <div>
+                <div class="syllabus-item__name">Anatomy of a Packet Flood</div>
+                <div class="syllabus-item__meta">Video Briefing · 2 min</div>
+              </div>
+            </button>
+            <button type="button" class="syllabus-item" data-stage="stage-reading">
+              <span class="syllabus-check">2</span>
+              <div>
+                <div class="syllabus-item__name">Windows Firewall (netsh) Guide</div>
+                <div class="syllabus-item__meta">Reading · 4 min</div>
+              </div>
+            </button>
+            <button type="button" class="syllabus-item is-live is-active" data-stage="stage-lab-defense">
+              <span class="syllabus-check">!</span>
+              <div>
+                <div class="syllabus-item__name">Live Lab: Bulwark (Win 10)</div>
+                <div class="syllabus-item__meta" style="color: #ff8e9c;">Live VM · 100 pts</div>
+              </div>
+            </button>
+            <button type="button" class="syllabus-item" data-stage="stage-lab-offense">
+              <span class="syllabus-check">4</span>
+              <div>
+                <div class="syllabus-item__name">Offense Lab: Nightjar (Kali)</div>
+                <div class="syllabus-item__meta">Offense VM · 3 Flags</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER: Dynamic Course Stage (Video Lecture / Reading / Live Defense VM / Offense VM) -->
+      <main class="course-stage">
+        <!-- STAGE A: ACTIVE DEFENSE LAB ("Bulwark") -->
+        <section id="stage-lab-defense" class="stage-panel is-active">
+          <div class="lab-hud">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <h1 class="kinetic-heading kinetic-heading--volt kinetic-heading--slash" style="margin: 0; font-size: 24px;">
+                Bulwark
+              </h1>
+              <span class="badge badge--def">Defense</span>
+              <span class="badge badge--os">Windows 10</span>
+            </div>
+
+            <div class="hud-tiles">
+              <div class="hud-tile">
+                <span class="hud-tile__lbl">Elapsed</span>
+                <span class="hud-tile__val">02:14</span>
+              </div>
+              <div class="hud-tile">
+                <span class="hud-tile__lbl">Score</span>
+                <span class="hud-tile__val" id="lab-score" style="color: var(--volt);">0 / 100</span>
+              </div>
+              <div class="status-chip is-live" id="lab-chip">
+                <span class="status-dot"></span>
+                <span id="lab-chip-text">Attack: LIVE</span>
+              </div>
+              <button type="button" class="btn btn--danger btn--sm" id="btn-reset">
+                Stop &amp; reset box
+              </button>
+            </div>
+          </div>
+
+          <div class="alert-banner" id="lab-banner">
+            <div>
+              <span class="hazard-tag">/// ALERT</span>
+              <strong>Attack is live</strong> — block the source on the target
+            </div>
+            <span class="mono" style="font-size: 12px;">TARGET: 10.14.0.10</span>
+          </div>
+
+          <div class="lab-split">
+            <!-- Live VM Monitor -->
+            <section class="vm-monitor" id="vm-monitor">
+              <div class="vm-monitor__bezel">
+                <div style="display: flex; align-items: center; gap: 8px; font-weight: 600;">
+                  <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);"></span>
+                  <span>Target desktop · live, clickable</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <span class="mono" style="font-size: 11px; color: var(--text-muted);">noVNC · 1280×800</span>
+                  <a href="#fullscreen" style="color: var(--volt); font-weight: 700; text-decoration: none;">
+                    open full screen ↗
+                  </a>
+                </div>
+              </div>
+
+              <div class="vm-monitor__stage">
+                <div class="vm-windows">
+                  <div class="vm-win vm-win--attack" id="vm-attack-win">
+                    <div class="vm-win__bar">
+                      <span id="vm-win-title">⚠ Network Attack Monitor — eth0</span>
+                      <span id="vm-win-badge">LIVE</span>
+                    </div>
+                    <div class="vm-win__body">
+                      <div>Inbound Packet Rate</div>
+                      <div style="font-size: 22px; font-weight: 700; color: var(--crimson); margin: 4px 0 8px;" id="vm-rate">
+                        14,820 pkt/s
+                      </div>
+                      <div>Source IP: <strong style="color: var(--volt);">10.14.0.42</strong></div>
+                      <div>Target Port: 80 / 443</div>
+                      <div id="vm-conn" style="color: #ff8e9c; margin-top: 6px;">
+                        Service degraded · dropping connections
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="vm-win">
+                    <div class="vm-win__bar">
+                      <span>Administrator: Command Prompt</span>
+                      <span>cmd.exe</span>
+                    </div>
+                    <div class="vm-win__body">
+                      <div>Microsoft Windows [Version 10.0.19045]</div>
+                      <div style="margin-top: 10px; color: var(--text-muted);" id="vm-cmd">
+                        C:\Windows\System32&gt; _
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="vm-taskbar">
+                  <span>⊞ Start · Bulwark-Win10</span>
+                  <span>10.14.0.10 · Connected</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Guided Mission Panel -->
+            <aside class="lesson-panel">
+              <div class="lesson-panel__head">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span class="kinetic-heading kinetic-heading--volt" style="font-size: 13px;">
+                    Guided Mission
+                  </span>
+                  <span class="mono" id="step-counter" style="font-size: 11px; color: var(--text-secondary);">
+                    Step 1 of 6
+                  </span>
+                </div>
+                <div class="progress-rail" id="rail">
+                  <button type="button" class="rail-step is-current" data-step="0">
+                    <span class="rail-step__dot">1</span><span>Watch</span>
+                  </button>
+                  <button type="button" class="rail-step" data-step="1">
+                    <span class="rail-step__dot">2</span><span>Concept</span>
+                  </button>
+                  <button type="button" class="rail-step" data-step="2">
+                    <span class="rail-step__dot">3</span><span>Identify</span>
+                  </button>
+                  <button type="button" class="rail-step" data-step="3">
+                    <span class="rail-step__dot">4</span><span>Firewall</span>
+                  </button>
+                  <button type="button" class="rail-step" data-step="4">
+                    <span class="rail-step__dot">5</span><span>Block</span>
+                  </button>
+                  <button type="button" class="rail-step" data-step="5">
+                    <span class="rail-step__dot">6</span><span>Defended</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="lesson-panel__body">
+                <!-- Step 1 -->
+                <div class="step-card is-active" data-card="0">
+                  <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 21px;">
+                    You're Under Attack
+                  </h2>
+                  <div style="padding: 12px; border-radius: 5px; background: var(--crimson-soft); border: 1px solid var(--crimson-border);">
+                    <strong style="color: #ffb3bc; display: block; margin-bottom: 4px;">
+                      ⚠ Watch the red Attack Monitor on the VM
+                    </strong>
+                    <span style="font-size: 12.5px; color: var(--text-secondary);">
+                      An external host is flooding eth0 above 14,000 pkt/s. Note the Source IP.
+                    </span>
+                  </div>
+                  <div class="step-foot">
+                    <span class="mono" id="watch-lbl" style="font-size: 11px; color: var(--text-muted);">
+                      Observing flood…
+                    </span>
+                    <button type="button" class="btn btn--volt" id="btn-s1" disabled>
+                      Continue in 3s
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step-card" data-card="1">
+                  <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 21px;">
+                    What Just Happened?
+                  </h2>
+                  <div style="border-radius: 5px; overflow: hidden; border: 1px solid var(--border-default);">
+                    <img src="frontend/public/assets/video-packet-flood.jpg" alt="Packet flood diagram" style="width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover;" />
+                  </div>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    A single attacker is exhausting server sockets with a DoS packet flood. A
+                    host firewall rule drops that traffic before services stall.
+                  </p>
+                  <div class="step-foot">
+                    <button type="button" class="btn btn--ghost" data-go="0">← Back</button>
+                    <button type="button" class="btn btn--volt" data-go="2">Continue</button>
+                  </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step-card" data-card="2">
+                  <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 21px;">
+                    Identify The Attacker
+                  </h2>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Enter the Source IPv4 shown in the red Attack Monitor (+25 pts):
+                  </p>
+                  <div style="display: flex; gap: 8px;">
+                    <input type="text" class="input-mono" id="ip-input" placeholder="e.g. 10.14.0.42" />
+                    <button type="button" class="btn btn--volt" id="btn-ip">Submit</button>
+                  </div>
+                  <div id="ip-msg" style="font-size: 12px;"></div>
+                  <div class="step-foot">
+                    <button type="button" class="btn btn--ghost" data-go="1">← Back</button>
+                    <button type="button" class="btn btn--volt" id="btn-s3" disabled data-go="3">Continue</button>
+                  </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="step-card" data-card="3">
+                  <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 21px;">
+                    Windows Firewall Rule
+                  </h2>
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Run <code>netsh advfirewall</code> in the elevated Command Prompt to drop inbound flood packets:
+                  </p>
+                  <div class="cmd-block">
+                    <div class="cmd-block__head">
+                      <span>Command Prompt (Admin)</span>
+                      <button type="button" class="btn btn--secondary btn--sm" data-copy="cmd-a">Copy</button>
+                    </div>
+                    <pre class="cmd-block__pre" id="cmd-a">netsh advfirewall firewall add rule name="Block Attacker" dir=in action=block remoteip=10.14.0.42</pre>
+                  </div>
+                  <div class="step-foot">
+                    <button type="button" class="btn btn--ghost" data-go="2">← Back</button>
+                    <button type="button" class="btn btn--volt" data-go="4">Next: Block</button>
+                  </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="step-card" data-card="4">
+                  <h2 class="kinetic-heading kinetic-heading--volt" style="margin: 0; font-size: 21px;">
+                    Block The Attacker (+100 PTS)
+                  </h2>
+                  <div class="cmd-block">
+                    <div class="cmd-block__head">
+                      <span>Run on Target VM</span>
+                      <button type="button" class="btn btn--secondary btn--sm" data-copy="cmd-b">Copy</button>
+                    </div>
+                    <pre class="cmd-block__pre" id="cmd-b">netsh advfirewall firewall add rule name="Block Attacker" dir=in action=block remoteip=10.14.0.42</pre>
+                  </div>
+                  <div class="detector" id="detector">
+                    <span>⏳</span>
+                    <span id="detector-text">Waiting for you to do this on the VM — ticks green automatically</span>
+                  </div>
+                  <div class="step-foot">
+                    <button type="button" class="btn btn--ghost" data-go="3">← Back</button>
+                    <button type="button" class="btn btn--secondary btn--sm" id="btn-sim-hold">
+                      Simulate VM rule detection
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Step 6 -->
+                <div class="step-card" data-card="5">
+                  <h2 class="kinetic-heading" style="margin: 0; font-size: 24px; color: var(--emerald);">
+                    Defended!
+                  </h2>
+                  <div style="padding: 18px; border-radius: 6px; background: var(--emerald-soft); border: 1px solid var(--emerald-border); text-align: center;">
+                    <span class="badge badge--easy">Box Held · Traffic Dropped</span>
+                    <div class="mono" style="font-size: 30px; font-weight: 700; color: var(--emerald); margin: 8px 0;">
+                      100 / 100
+                    </div>
+                    <p style="margin: 0; font-size: 12.5px; color: var(--text-secondary);">
+                      Inbound flood from <code>10.14.0.42</code> blocked. Module 2 cleared (+250 XP).
+                    </p>
+                  </div>
+                  <div class="step-foot">
+                    <button type="button" class="btn btn--secondary" id="btn-replay">Replay</button>
+                    <button type="button" class="btn btn--volt" data-stage="stage-lab-offense">Next Lab: Nightjar ↗</button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- STAGE B: COURSERA VIDEO BRIEFING PLAYER (referencing uploaded Coursera layout) -->
+        <section id="stage-video" class="stage-panel">
+          <div class="video-stage">
+            <div class="video-stage__header">
+              <div>
+                <span class="mono" style="font-size: 11px; color: var(--volt);">MODULE 2 · VIDEO BRIEFING</span>
+                <h1 class="kinetic-heading kinetic-heading--white" style="margin: 4px 0 0; font-size: 22px;">
+                  Anatomy of a Network Packet Flood
+                </h1>
+              </div>
+              <button type="button" class="btn btn--volt" data-stage="stage-lab-defense">
+                Launch Live VM: Bulwark ↗
+              </button>
+            </div>
+            <div class="video-stage__frame">
+              <img src="frontend/public/assets/video-packet-flood.jpg" alt="Packet flood briefing video" />
+              <div class="video-stage__captions">
+                "Notice how 14,820 inbound packets/sec from 10.14.0.42 saturate the Windows host until blocked."
+              </div>
+              <div class="video-controls">
+                <div class="scrubber"><div class="scrubber__fill"></div></div>
+                <div class="video-controls__row">
+                  <span>▶ &nbsp; 00:54 / 02:15</span>
+                  <span>1.25x &nbsp;·&nbsp; CC &nbsp;·&nbsp; HD</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STAGE C: COURSERA STRUCTURED READING PLAYBOOK -->
+        <section id="stage-reading" class="stage-panel">
+          <div class="lesson-panel" style="padding: 24px;">
+            <span class="mono" style="font-size: 11px; color: var(--volt);">MODULE 2 · FIELD PLAYBOOK</span>
+            <h1 class="kinetic-heading kinetic-heading--volt" style="margin: 6px 0 14px; font-size: 26px;">
+              Windows Firewall (netsh) Reference
+            </h1>
+            <p style="color: var(--text-secondary); max-width: 720px; line-height: 1.65;">
+              In Windows 10, administrators can isolate a single abusive source IP immediately
+              from an elevated Command Prompt without rebooting the host or disrupting other users.
+            </p>
+            <div class="cmd-block" style="max-width: 720px; margin: 14px 0;">
+              <div class="cmd-block__head">
+                <span>Block Specific Remote IP</span>
+                <button type="button" class="btn btn--secondary btn--sm" data-copy="cmd-read">Copy</button>
+              </div>
+              <pre class="cmd-block__pre" id="cmd-read">netsh advfirewall firewall add rule name="Block Attacker" dir=in action=block remoteip=10.14.0.42</pre>
+            </div>
+            <div>
+              <button type="button" class="btn btn--volt" data-stage="stage-lab-defense">
+                Practice on Live VM: Bulwark ↗
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- STAGE D: OFFENSE LAB ("Nightjar") -->
+        <section id="stage-lab-offense" class="stage-panel">
+          <div class="lab-hud">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <h1 class="kinetic-heading kinetic-heading--white" style="margin: 0; font-size: 24px;">
+                Nightjar
+              </h1>
+              <span class="badge badge--off">Offense</span>
+              <span class="badge badge--os">Kali Attacker → Debian 12</span>
+            </div>
+            <div class="hud-tiles">
+              <div class="hud-tile"><span class="hud-tile__lbl">Elapsed</span><span class="hud-tile__val">09:42</span></div>
+              <div class="hud-tile"><span class="hud-tile__lbl">Score</span><span class="hud-tile__val" style="color: var(--volt);">30 / 100</span></div>
+              <span class="status-chip is-held"><span class="status-dot"></span>Target: Online</span>
+            </div>
+          </div>
+
+          <div class="lab-split">
+            <section class="vm-monitor" style="border-color: var(--violet-border);">
+              <div class="vm-monitor__bezel">
+                <span>Target desktop · live, clickable</span>
+                <span class="mono" style="font-size: 11px; color: var(--volt);">Kali noVNC · 10.14.2.5</span>
+              </div>
+              <div class="vm-monitor__stage">
+                <div class="vm-win">
+                  <div class="vm-win__bar"><span>kali@attacker: ~/nightjar</span><span>zsh</span></div>
+                  <div class="vm-win__body">
+                    <div style="color: var(--cyan);">┌──(kali㉿attacker)-[~/nightjar]</div>
+                    <div>└─$ nmap -sV 10.14.2.18</div>
+                    <div style="color: var(--text-muted); margin: 6px 0;">
+                      22/tcp open ssh OpenSSH 9.2p1 Debian<br />
+                      8080/tcp open http Werkzeug 2.2.3
+                    </div>
+                    <div>└─$ cat user.txt</div>
+                    <div style="color: var(--emerald);">CF{n1ghtj4r_f00th0ld_9c21}</div>
+                  </div>
+                </div>
+                <div class="vm-taskbar"><span>Kali Linux · Attacker Console</span><span>Target: 10.14.2.18</span></div>
+              </div>
+            </section>
+
+            <aside class="lesson-panel">
+              <div class="lesson-panel__head">
+                <span class="kinetic-heading kinetic-heading--volt" style="font-size: 14px;">
+                  Offense Objectives · 1 / 3
+                </span>
+              </div>
+              <div class="lesson-panel__body" style="gap: 10px;">
+                <div class="cmd-block">
+                  <div class="cmd-block__head"><span>Starter Recon</span><button type="button" class="btn btn--secondary btn--sm" data-copy="cmd-nmap">Copy</button></div>
+                  <pre class="cmd-block__pre" id="cmd-nmap">nmap -sC -sV 10.14.2.18</pre>
+                </div>
+                <div class="detector is-detected">✓ User Foothold · 30 pts · Captured</div>
+                <div class="detector" style="background: var(--bg-elevated); border-color: var(--border-default); color: var(--text-secondary);">○ Service Secret · 30 pts</div>
+                <div class="detector" style="background: var(--bg-elevated); border-color: var(--border-default); color: var(--text-secondary);">○ Root Escalation · 40 pts</div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Collapsible Bottom Drawer for Right Rail Tools (Notes / Logs / Files) -->
+        <div class="utility-drawer" id="utility-drawer">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong id="drawer-title" style="color: var(--volt);">Lab Logs &amp; Telemetry</strong>
+            <button type="button" class="btn btn--ghost btn--sm" id="btn-close-drawer">Close ✕</button>
+          </div>
+          <div id="drawer-body" class="mono" style="font-size: 12px; color: var(--text-secondary);"></div>
+        </div>
+      </main>
+
+      <!-- RIGHT SLIM RAIL: Coursera Utility Icons (Logs / Notes / Files) -->
+      <aside class="utility-rail" aria-label="Lab tools">
+        <button type="button" class="rail-tool" data-drawer="logs">
+          <span style="font-size: 15px;">≡</span>
+          <span>Logs</span>
+        </button>
+        <button type="button" class="rail-tool" data-drawer="notes">
+          <span style="font-size: 15px;">✎</span>
+          <span>Notes</span>
+        </button>
+        <button type="button" class="rail-tool" data-drawer="files">
+          <span style="font-size: 15px;">▤</span>
+          <span>Files</span>
+        </button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       VIEW 2: THE RANGE (Box List with Hero & Artwork)
+       ======================================================================= -->
+  <div id="view-range" class="main-view">
+    <div class="range-shell">
+      <div class="range-hero">
+        <span class="hazard-tag">/// THE RANGE</span>
+        <span class="hazard-ticks"></span>
+        <h1 class="kinetic-heading kinetic-heading--volt kinetic-heading--slash" style="display: block; font-size: 34px; margin: 10px 0 8px;">
+          Choose Your Target Machine
+        </h1>
+        <p style="margin: 0 0 16px; color: var(--text-secondary); max-width: 600px;">
+          Isolated Windows &amp; Linux VMs streamed live in your browser. Defend under real
+          packet floods or attack from Kali Linux.
+        </p>
+        <button type="button" class="btn btn--volt" data-view="view-course">
+          Back to Active Course Player ↗
+        </button>
+      </div>
+
+      <div class="box-grid">
+        <article class="box-card">
+          <div class="box-card__art" style="background-image: url('frontend/public/assets/box-defense-bulwark.jpg');">
+            <span class="badge badge--def">Defense</span>
+            <span class="badge badge--easy">Easy</span>
+          </div>
+          <div style="padding: 16px;">
+            <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0 0 6px; font-size: 20px;">Bulwark</h2>
+            <div class="mono" style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Windows 10 · 100 pts</div>
+            <p style="margin: 0 0 14px; font-size: 13px; color: var(--text-secondary);">
+              Block a live inbound packet flood using Windows Defender Firewall.
+            </p>
+            <button type="button" class="btn btn--volt btn--sm" data-view="view-course" data-stage="stage-lab-defense">
+              Spawn ↗
+            </button>
+          </div>
+        </article>
+
+        <article class="box-card">
+          <div class="box-card__art" style="background-image: url('frontend/public/assets/box-offense-nightjar.jpg');">
+            <span class="badge badge--off">Offense</span>
+            <span class="badge badge--easy">Easy</span>
+          </div>
+          <div style="padding: 16px;">
+            <h2 class="kinetic-heading kinetic-heading--white" style="margin: 0 0 6px; font-size: 20px;">Nightjar</h2>
+            <div class="mono" style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Debian 12 · 100 pts</div>
+            <p style="margin: 0 0 14px; font-size: 13px; color: var(--text-secondary);">
+              Scan an exposed web panel from Kali Linux and capture 3 flags.
+            </p>
+            <button type="button" class="btn btn--volt btn--sm" data-view="view-course" data-stage="stage-lab-offense">
+              Spawn ↗
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      var toast = document.getElementById("toast");
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("is-show");
+        setTimeout(function () { toast.classList.remove("is-show"); }, 2600);
+      }
+
+      // Top-level View Switcher
+      function switchView(viewId) {
+        document.querySelectorAll(".main-view").forEach(function (v) {
+          v.classList.toggle("is-active", v.id === viewId);
+        });
+        document.querySelectorAll(".nav-tab[data-view]").forEach(function (t) {
+          t.classList.toggle("is-active", t.getAttribute("data-view") === viewId);
+        });
+      }
+
+      // Center Stage Switcher (Video / Reading / Defense VM / Offense VM)
+      function switchStage(stageId) {
+        document.querySelectorAll(".stage-panel").forEach(function (p) {
+          p.classList.toggle("is-active", p.id === stageId);
+        });
+        document.querySelectorAll(".syllabus-item[data-stage]").forEach(function (item) {
+          item.classList.toggle("is-active", item.getAttribute("data-stage") === stageId);
+        });
+      }
+
+      document.addEventListener("click", function (e) {
+        var viewBtn = e.target.closest("[data-view]");
+        if (viewBtn) {
+          e.preventDefault();
+          switchView(viewBtn.getAttribute("data-view"));
+        }
+        var stageBtn = e.target.closest("[data-stage]");
+        if (stageBtn) {
+          e.preventDefault();
+          switchStage(stageBtn.getAttribute("data-stage"));
+        }
+      });
+
+      // Defense Lab 6-Step Rail
+      function setStep(idx) {
+        document.getElementById("step-counter").textContent = "Step " + (idx + 1) + " of 6";
+        document.querySelectorAll("#rail .rail-step").forEach(function (r, i) {
+          r.classList.remove("is-current", "is-done");
+          var dot = r.querySelector(".rail-step__dot");
+          if (i < idx) { r.classList.add("is-done"); dot.textContent = "✓"; }
+          else if (i === idx) { r.classList.add("is-current"); dot.textContent = String(i + 1); }
+          else { dot.textContent = String(i + 1); }
+        });
+        document.querySelectorAll("[data-card]").forEach(function (c) {
+          c.classList.toggle("is-active", Number(c.getAttribute("data-card")) === idx);
+        });
+      }
+
+      document.getElementById("rail").addEventListener("click", function (e) {
+        var s = e.target.closest("[data-step]");
+        if (s) setStep(Number(s.getAttribute("data-step")));
+      });
+      document.addEventListener("click", function (e) {
+        var g = e.target.closest("[data-go]");
+        if (g) setStep(Number(g.getAttribute("data-go")));
+      });
+
+      // Step 1 countdown
+      var sec = 3;
+      var btn1 = document.getElementById("btn-s1");
+      var timer = setInterval(function () {
+        sec -= 1;
+        if (sec <= 0) {
+          clearInterval(timer);
+          btn1.disabled = false;
+          btn1.textContent = "Continue";
+          document.getElementById("watch-lbl").textContent = "Observation complete";
+        } else {
+          btn1.textContent = "Continue in " + sec + "s";
+        }
+      }, 1000);
+      btn1.addEventListener("click", function () { setStep(1); });
+
+      // Step 3 Checkpoint
+      document.getElementById("btn-ip").addEventListener("click", function () {
+        var v = document.getElementById("ip-input").value.trim();
+        var msg = document.getElementById("ip-msg");
+        if (v === "10.14.0.42") {
+          document.getElementById("lab-score").textContent = "25 / 100";
+          msg.innerHTML = '<span style="color: var(--emerald);">✓ Correct! +25 pts awarded.</span>';
+          document.getElementById("btn-s3").disabled = false;
+          showToast("✓ +25 pts — Attacker IP identified");
+        } else {
+          msg.innerHTML = '<span style="color: #ff8e9c;">Check Source IP in the red Attack Monitor (10.14.0.42).</span>';
+        }
+      });
+
+      // Copy command
+      document.addEventListener("click", function (e) {
+        var c = e.target.closest("[data-copy]");
+        if (!c) return;
+        var el = document.getElementById(c.getAttribute("data-copy"));
+        if (navigator.clipboard && el) navigator.clipboard.writeText(el.textContent.trim()).catch(function () {});
+        showToast("Command copied to clipboard");
+      });
+
+      // Step 5 Mitigation Detection
+      document.getElementById("btn-sim-hold").addEventListener("click", function () {
+        document.getElementById("lab-score").textContent = "100 / 100";
+        document.getElementById("lab-score").style.color = "var(--emerald)";
+        var chip = document.getElementById("lab-chip");
+        chip.classList.remove("is-live");
+        chip.classList.add("is-held");
+        document.getElementById("lab-chip-text").textContent = "Mitigated · Held";
+        var banner = document.getElementById("lab-banner");
+        banner.classList.add("is-held");
+        banner.innerHTML = "<div>✓ <strong>Box held</strong> — inbound flood blocked by Windows Firewall</div><span class='mono'>100 / 100</span>";
+        document.getElementById("vm-monitor").classList.add("is-held");
+        document.getElementById("vm-attack-win").classList.add("is-held");
+        document.getElementById("vm-win-title").textContent = "✓ Network Attack Monitor — eth0 (MITIGATED)";
+        document.getElementById("vm-win-badge").textContent = "HELD";
+        document.getElementById("vm-rate").textContent = "0 pkt/s";
+        document.getElementById("vm-rate").style.color = "var(--emerald)";
+        document.getElementById("vm-conn").textContent = "Healthy · Legitimate traffic restored";
+        document.getElementById("vm-conn").style.color = "var(--emerald)";
+        document.getElementById("vm-cmd").textContent = 'C:\\Windows\\System32> netsh advfirewall ... [Ok.]';
+        var det = document.getElementById("detector");
+        det.classList.add("is-detected");
+        document.getElementById("detector-text").textContent = "✓ Firewall rule detected on Bulwark (+100 pts)";
+        showToast("✓ +100 pts — Box held!");
+        setTimeout(function () { setStep(5); }, 550);
+      });
+
+      // Right Rail Utility Drawer (Logs / Notes / Files)
+      var drawer = document.getElementById("utility-drawer");
+      var drawerTitle = document.getElementById("drawer-title");
+      var drawerBody = document.getElementById("drawer-body");
+      var drawerContent = {
+        logs: ["Live Telemetry Log", "[02:01] eth0 SYN flood detected from 10.14.0.42 (14,820 pkt/s) -> Target 10.14.0.10:80"],
+        notes: ["Student Field Notes", "Syntax: netsh advfirewall firewall add rule name=\"Block Attacker\" dir=in action=block remoteip=<IP>"],
+        files: ["Lab Network Manifest", "Bulwark Target: 10.14.0.10 (Win10) | Attacker Node: 10.14.0.42 | Nightjar Target: 10.14.2.18"]
+      };
+
+      document.querySelectorAll("[data-drawer]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-drawer");
+          var alreadyOpen = btn.classList.contains("is-open");
+          document.querySelectorAll("[data-drawer]").forEach(function (b) { b.classList.remove("is-open"); });
+          if (alreadyOpen) {
+            drawer.classList.remove("is-open");
+          } else {
+            btn.classList.add("is-open");
+            drawerTitle.textContent = drawerContent[key][0];
+            drawerBody.textContent = drawerContent[key][1];
+            drawer.classList.add("is-open");
+          }
+        });
+      });
+
+      document.getElementById("btn-close-drawer").addEventListener("click", function () {
+        drawer.classList.remove("is-open");
+        document.querySelectorAll("[data-drawer]").forEach(function (b) { b.classList.remove("is-open"); });
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", function () { location.reload(); });
+      document.getElementById("btn-replay").addEventListener("click", function () { location.reload(); });
+    })();
+  </script>
+</body>
+</html>

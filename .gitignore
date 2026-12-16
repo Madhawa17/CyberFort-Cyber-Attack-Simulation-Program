@@ -3,3 +3,11 @@ __pycache__/
 *.pyc
 .env
 .venv/
+
+# Front-end build deps (installed with `npm install`, not committed)
+node_modules/
+
+# The separate backend that shipped inside "New folder" is NOT used — the real
+# CyberFort backend (app.py at the repo root) serves the React app. Keep it on
+# disk but out of the repo to avoid confusion over which backend is live.
+New folder/backend/
