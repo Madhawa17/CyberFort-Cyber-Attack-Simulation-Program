@@ -53,10 +53,10 @@ app = Flask(__name__)
 scheduler = BackgroundScheduler(timezone="UTC")
 scheduler.start()
 
-# Built React SPA (the new presentation front end). Lives in "New folder/
-# frontend/dist" inside the project; served at "/" and "/assets/..." below.
+# Built React SPA (the new presentation front end). Source lives in "web/";
+# the built bundle in "web/dist" is served at "/" and "/assets/..." below.
 _FE_DIST = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "New folder", "frontend", "dist"
+    os.path.dirname(os.path.abspath(__file__)), "web", "dist"
 )
 
 # ---------------------------------------------------------------------------
