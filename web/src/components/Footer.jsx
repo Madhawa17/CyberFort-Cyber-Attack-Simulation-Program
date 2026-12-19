@@ -56,21 +56,19 @@ export function Footer({
             <h4>THE RANGE</h4>
             <button type="button" onClick={() => onNavigate("home")}>Home Showcase</button>
             <button type="button" onClick={() => onNavigate("range")}>All Target Boxes (6)</button>
-            <button type="button" onClick={() => onSpawnBox("bulwark")}>Defense Lab · Bulwark</button>
-            <button type="button" onClick={() => onSpawnBox("nightjar")}>Offense Lab · Nightjar</button>
+            <button type="button" onClick={() => onOpenStage("lab-defense")}>Live Lab · Bulwark</button>
           </div>
 
           <div className="cp-footer__col">
-            <h4>ACADEMY &amp; GROWTH</h4>
-            <button type="button" onClick={() => onNavigate("growth")}>My Growth &amp; Pending</button>
-            <button type="button" onClick={() => onOpenStage("video-flood")}>Video: Packet Floods</button>
-            <button type="button" onClick={() => onOpenStage("reading-netsh")}>Firewall Reference + Quiz</button>
-            <button type="button" onClick={() => onNavigate("stage1")}>Stage 1 Beginner Drills</button>
+            <h4>COURSE &amp; LAB</h4>
+            <button type="button" onClick={() => onOpenStage("m1-see-attack")}>Start the DoS Course</button>
+            <button type="button" onClick={() => onOpenStage("m1-what-is-dos")}>Video: What Is a DoS?</button>
+            <button type="button" onClick={() => onOpenStage("m4-newrule")}>Firewall: New-NetFirewallRule</button>
+            <button type="button" onClick={() => onOpenStage("m5-certificate")}>Final Exam &amp; Certificate</button>
           </div>
 
           <div className="cp-footer__col">
-            <h4>SYSTEM &amp; LANGUAGE</h4>
-            <button type="button" onClick={() => onNavigate("design")}>Design System &amp; States</button>
+            <h4>LANGUAGE</h4>
             <select
               aria-label="Select region language"
               value={region}
