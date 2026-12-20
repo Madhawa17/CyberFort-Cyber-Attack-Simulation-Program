@@ -251,6 +251,45 @@ export const MODULES = [
             explain: "One source means one firewall rule ends the attack."
           }
         ]
+      },
+      {
+        id: "m1-lab-observe",
+        type: "lab",
+        live: false,
+        title: "Lab: Spot a Flood on Your Own Machine",
+        duration: "8 min",
+        points: 20,
+        objective:
+          "Use only built-in Windows tools to watch your inbound packet rate — the exact signal that explodes during a flood. This drill is read-only: it changes nothing on your PC.",
+        mission: [
+          {
+            title: "Open PowerShell",
+            body: "Press Win + X and choose Windows PowerShell or Terminal. No administrator rights are needed for this drill. First, list your network adapters and find the one whose status is Up.",
+            command: { title: "PowerShell — list adapters", text: "Get-NetAdapter | Select-Object Name, Status, LinkSpeed" }
+          },
+          {
+            title: "Note your active adapter",
+            body: "Find the adapter with Status 'Up' — usually named 'Ethernet' or 'Wi-Fi'. You will use its name in the next command, so write it down."
+          },
+          {
+            title: "Read the packet counters",
+            body: "Read the total packets your adapter has received. Run this twice, a few seconds apart — the difference between the two numbers is roughly how many packets arrived in that gap. Replace Ethernet with your adapter's name.",
+            command: { title: "PowerShell — adapter statistics", text: "Get-NetAdapterStatistics -Name \"Ethernet\" | Select-Object ReceivedUnicastPackets, ReceivedBytes" }
+          },
+          {
+            title: "Watch the live rate",
+            body: "Now sample the live 'Packets Received/sec' counter five times. During normal use this stays low; during a flood it jumps by orders of magnitude. This is the single number a defender watches.",
+            command: { title: "PowerShell — live packets/sec", text: "typeperf \"\\Network Interface(*)\\Packets Received/sec\" -sc 5" }
+          }
+        ],
+        gate: {
+          title: "Submit Your Findings",
+          prompt: "Paste the output of the typeperf command (or your two ReceivedUnicastPackets numbers) — or explain in a sentence what 'Packets Received/sec' tells a defender during a flood.",
+          mustInclude: ["packet", "/sec", "received"],
+          minChars: 40,
+          success: "Logged — you can now read the signal a flood produces. Mark the lab complete below.",
+          hint: "typeperf prints a timestamped column of Packets Received/sec; during a flood that value spikes far above its idle baseline."
+        }
       }
     ]
   },
@@ -458,6 +497,45 @@ export const MODULES = [
             ]
           }
         ]
+      },
+      {
+        id: "m2-lab-triage",
+        type: "lab",
+        live: false,
+        title: "Lab: Map Your Battlefield",
+        duration: "8 min",
+        points: 20,
+        objective:
+          "Pull your two key triage facts from your own machine — your host IPv4 and the busiest remote address — using read-only commands. Nothing is changed or blocked.",
+        mission: [
+          {
+            title: "Find your host IPv4",
+            body: "List your IPv4 addresses. Your 'target IP' is the address on your active adapter — not 127.0.0.1 (loopback). This is the address you would use to confirm a flood is aimed at you.",
+            command: { title: "PowerShell — your IPv4 addresses", text: "Get-NetIPAddress -AddressFamily IPv4 | Select-Object InterfaceAlias, IPAddress" }
+          },
+          {
+            title: "Cross-check with ipconfig",
+            body: "Confirm the same address a second way. Look at the 'IPv4 Address' line under your active adapter — it should match what you found above.",
+            command: { title: "Command — ipconfig", text: "ipconfig" }
+          },
+          {
+            title: "List who is connected",
+            body: "List your established connections. In an incident you scan this table for one remote address that appears far more than any other — that repetition is the tell.",
+            command: { title: "PowerShell — established connections", text: "Get-NetTCPConnection -State Established | Select-Object LocalAddress, RemoteAddress, RemotePort | Sort-Object RemoteAddress" }
+          },
+          {
+            title: "Spot the busiest source",
+            body: "Group those connections by remote address and sort by count. The address at the top — the one with the highest Count — is the prime suspect a defender would block.",
+            command: { title: "PowerShell — top remote addresses", text: "Get-NetTCPConnection -State Established | Group-Object RemoteAddress | Sort-Object Count -Descending | Select-Object Count, Name -First 5" }
+          }
+        ],
+        gate: {
+          title: "Submit Your Two Facts",
+          prompt: "Paste your host's IPv4 address and the top RemoteAddress from the last command — or explain which address you would block in a real flood and why.",
+          minChars: 25,
+          success: "Logged — you have both triage facts in hand. Mark the lab complete below.",
+          hint: "Your target IP is the IPv4 on your Up adapter; the attacker IP in a real flood would be the RemoteAddress with an abnormally high Count."
+        }
       }
     ]
   },
@@ -489,11 +567,19 @@ export const MODULES = [
       {
         id: "lab-defense",
         type: "lab",
+        live: true,
         title: "Live Lab: Hold the Box",
         duration: "15 min",
         points: 100,
         summary:
-          "Spawn Bulwark, watch the flood, verify the attacker IP, and block it with New-NetFirewallRule. The guided mission panel walks you through each step; the box is held the instant your rule lands."
+          "Spawn Bulwark, watch the flood, verify the attacker IP, and block it with New-NetFirewallRule. The guided mission panel walks you through each step; the box is held the instant your rule lands.",
+        gate: {
+          title: "Debrief: What Happened",
+          prompt: "Once the box shows HELD, debrief in a sentence or two: which Source IP did you block, which command did you run, and how did you know the flood stopped?",
+          minChars: 40,
+          success: "Debrief logged — box held and understood. Mark the lab complete below.",
+          hint: "You read the Source IP from the monitor and blocked it with New-NetFirewallRule; the packet rate fell to about zero and the status turned healthy."
+        }
       },
       {
         id: "m3-reflect",
@@ -739,6 +825,46 @@ export const MODULES = [
             explain: "Distributed sources (and spoofing) mean no single IP, and sheer volume needs upstream defense."
           }
         ]
+      },
+      {
+        id: "m4-lab-ruleforge",
+        type: "lab",
+        live: false,
+        title: "Lab: Forge a Block Rule (Safe Dry-Run)",
+        duration: "9 min",
+        points: 25,
+        objective:
+          "Build the exact inbound block command for a given scenario and inspect your existing rules — read-only. You will NOT create or change any rule on your own PC; the real block happens against the VM in Module 3.",
+        mission: [
+          {
+            title: "Read the scenario",
+            body: "Your host 192.168.56.20 is being flooded on UDP from a single source, 192.168.56.1. Your task: write the inbound block rule for that source.",
+            note: "This is a dry run — do not run the block command on your own machine. Only the read-only inspection command in the next step is safe to run here."
+          },
+          {
+            title: "Inspect existing rules (read-only)",
+            body: "List some of your currently enabled firewall rules. This only reads the rule table — it changes nothing — and shows you the DisplayName / Direction / Action shape your new rule will follow.",
+            command: { title: "PowerShell — list enabled rules (read-only)", text: "Get-NetFirewallRule -Enabled True | Select-Object DisplayName, Direction, Action -First 15" }
+          },
+          {
+            title: "Write the block command",
+            body: "Fill in -RemoteAddress with the attacker's IP from the scenario (192.168.56.1). -Direction Inbound scopes it to incoming traffic; -Action Block drops it. Run this against the VM in the live lab — not on your own PC.",
+            command: { title: "Construct this (run only in the live lab)", text: "New-NetFirewallRule -DisplayName \"Block attacker\" -Direction Inbound -RemoteAddress 192.168.56.1 -Action Block" }
+          },
+          {
+            title: "Plan verify & cleanup",
+            body: "After running the real rule you confirm it exists, then remove it once the incident is over so no stale emergency block is left behind. Verify is read-only; Remove-NetFirewallRule -DisplayName \"Block attacker\" is how you clean up afterward.",
+            command: { title: "Verify the rule (read-only)", text: "Get-NetFirewallRule -DisplayName \"Block attacker\"" }
+          }
+        ],
+        gate: {
+          title: "Submit Your Rule",
+          prompt: "Paste the full New-NetFirewallRule command you wrote for this scenario (with the correct -RemoteAddress) — or explain which parameter actually blocks the traffic and why.",
+          mustInclude: ["New-NetFirewallRule", "Block"],
+          minChars: 30,
+          success: "Logged — your block rule is correct in shape. Mark the lab complete below.",
+          hint: "-RemoteAddress is the attacker IP (192.168.56.1); -Action Block drops it; -Direction Inbound scopes it to incoming."
+        }
       }
     ]
   },
@@ -828,6 +954,41 @@ export const MODULES = [
             ]
           }
         ]
+      },
+      {
+        id: "m5-lab-tabletop",
+        type: "lab",
+        live: false,
+        title: "Lab: Incident Tabletop Drill",
+        duration: "10 min",
+        points: 25,
+        objective:
+          "Run the full six-step playbook from memory against a written scenario — no commands, just your decisions and timeline. This is how on-call engineers rehearse before the real thing.",
+        mission: [
+          {
+            title: "The scenario",
+            body: "08:14 — monitoring pages you: the public web host's inbound packet rate just jumped to ~14,000 pkt/s and the site is timing out for real users. You are on call. Work the incident in your head, phase by phase."
+          },
+          {
+            title: "Detect & confirm the target",
+            body: "Decide how you confirm this is a flood and that it is aimed at your host. Which single fact tells you the traffic is really hitting you, and where do you read it?"
+          },
+          {
+            title: "Identify the source",
+            body: "Decide how you find the one attacking source IP — from the attack monitor, the active-endpoints table, or a short packet capture. Name the evidence you would trust."
+          },
+          {
+            title: "Block, verify & clean up",
+            body: "Decide the exact action you take to stop it, how you prove it worked (what number changes, and to what), and what you remove afterward so no stale rule is left behind."
+          }
+        ],
+        gate: {
+          title: "Submit Your Timeline",
+          prompt: "Write your incident timeline through all six phases: detect → confirm target → identify source → block → verify → clean up. A few short lines is enough.",
+          minChars: 80,
+          success: "Logged — that is a complete single-source DoS response. Mark the lab complete below.",
+          hint: "Follow the 6-step playbook from the Operations lesson: one line per phase, ideally with a timestamp."
+        }
       },
       {
         id: "m5-exam",

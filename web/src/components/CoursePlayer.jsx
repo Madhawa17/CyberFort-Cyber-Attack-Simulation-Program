@@ -273,6 +273,184 @@ function Certificate({ unlocked, onGoToExam }) {
   );
 }
 
+// ---------------------------------------------------------------- lab gate
+// Every lab ends here: the student pastes command output (or writes a short
+// explanation) to prove they did the work before the module lets them move on.
+function LabGate({ gate, done, onPass, onBack }) {
+  const [text, setText] = useState("");
+  const [state, setState] = useState(null); // "pass" | "fail" | null
+
+  function check(e) {
+    e.preventDefault();
+    const t = text.trim();
+    const hasKeyword = (gate.mustInclude || []).some((k) =>
+      t.toLowerCase().includes(String(k).toLowerCase())
+    );
+    const longEnough = t.length >= (gate.minChars ?? 30);
+    if (hasKeyword || longEnough) {
+      setState("pass");
+      onPass();
+    } else {
+      setState("fail");
+    }
+  }
+
+  const passed = state === "pass" || done;
+
+  return (
+    <>
+      <h2 className="kinetic-heading kinetic-heading--white" style={{ margin: 0, fontSize: 21 }}>
+        {gate.title || "Submit Your Findings"}
+      </h2>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>{gate.prompt}</p>
+      <form onSubmit={check} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <textarea
+          className="input-mono"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={6}
+          placeholder="Paste command output here, or write your explanation…"
+          aria-label="Your lab findings"
+          style={{ width: "100%", resize: "vertical", minHeight: 110, padding: 10, lineHeight: 1.5 }}
+        />
+        <div className="step-foot">
+          {onBack ? (
+            <button type="button" className="btn btn--ghost" onClick={onBack}>← Back</button>
+          ) : (
+            <span />
+          )}
+          <button type="submit" className="btn btn--primary">
+            {passed ? "Re-submit" : "Submit & complete"}
+          </button>
+        </div>
+      </form>
+      {passed && (
+        <div
+          style={{
+            padding: 12, borderRadius: 5, fontSize: 12.5,
+            background: "var(--success-soft)", border: "1px solid var(--success-border)",
+            color: "var(--success-300)"
+          }}
+        >
+          ✓ {gate.success || "Logged — lab complete. Use Complete & continue below."}
+        </div>
+      )}
+      {state === "fail" && (
+        <div style={{ fontSize: 12.5, color: "var(--danger-300)" }}>
+          Paste the command output, or write a sentence or two explaining what you observed, then submit again.
+        </div>
+      )}
+      {gate.hint && (
+        <details style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+          <summary style={{ cursor: "pointer" }}>Show hint</summary>
+          <div style={{ marginTop: 6 }}>{gate.hint}</div>
+        </details>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- practice lab
+// A guided, hands-on drill the student runs on their OWN machine (no VM). Each
+// lab carries its own unique mission steps + a verify gate, all data-driven.
+function PracticeLab({ lesson, onCopyText, done, onComplete }) {
+  const steps = lesson.mission || [];
+  const total = steps.length + 1; // mission steps + the verify gate
+  const [step, setStep] = useState(0);
+  const isGate = step >= steps.length;
+
+  return (
+    <aside className="lesson-panel" aria-label="Guided mission">
+      <div className="lesson-panel__head">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span className="kinetic-heading kinetic-heading--accent" style={{ fontSize: 13 }}>
+            Guided Mission
+          </span>
+          <span className="mono" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+            Step {Math.min(step + 1, total)} of {total}
+          </span>
+        </div>
+        <ol className="progress-rail" style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
+          {[...steps.map((s) => s.title), "Verify"].map((label, i) => {
+            const stepDone = i < step || (i === steps.length && done);
+            const current = i === step;
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  className={`rail-step ${current ? "is-current" : ""} ${stepDone ? "is-done" : ""}`}
+                  onClick={() => setStep(i)}
+                  style={{ width: "100%" }}
+                >
+                  <span className="rail-step__dot">{stepDone ? "✓" : i + 1}</span>
+                  <span>{label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <div className="lesson-panel__body">
+        {lesson.objective && step === 0 && (
+          <div
+            style={{
+              padding: 12, borderRadius: 5, fontSize: 12.5, color: "var(--text-secondary)",
+              background: "var(--accent-soft)", border: "1px solid var(--accent-border)"
+            }}
+          >
+            <strong style={{ color: "var(--accent-400)", display: "block", marginBottom: 4 }}>
+              Mission objective
+            </strong>
+            {lesson.objective}
+          </div>
+        )}
+
+        {!isGate && steps[step] && (
+          <>
+            <h2 className="kinetic-heading kinetic-heading--white" style={{ margin: 0, fontSize: 21 }}>
+              {steps[step].title}
+            </h2>
+            {steps[step].body && (
+              <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>{steps[step].body}</p>
+            )}
+            {steps[step].command && (
+              <CommandBlock command={steps[step].command} attackerIp={null} onCopyText={onCopyText || (() => {})} />
+            )}
+            {steps[step].note && (
+              <div
+                style={{
+                  padding: 10, borderRadius: 5, fontSize: 12, color: "var(--text-secondary)",
+                  background: "var(--danger-soft)", border: "1px solid var(--danger-border)"
+                }}
+              >
+                ⚠ {steps[step].note}
+              </div>
+            )}
+            <div className="step-foot">
+              <button type="button" className="btn btn--ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>
+                ← Back
+              </button>
+              <button type="button" className="btn btn--primary" onClick={() => setStep((s) => s + 1)}>
+                {step === steps.length - 1 ? "Finish steps → Verify" : "Continue"}
+              </button>
+            </div>
+          </>
+        )}
+
+        {isGate && (
+          <LabGate
+            gate={lesson.gate || {}}
+            done={done}
+            onPass={onComplete}
+            onBack={() => setStep(steps.length - 1)}
+          />
+        )}
+      </div>
+    </aside>
+  );
+}
+
 // ================================================================ player
 export function CoursePlayer({
   currentLessonId,
@@ -353,7 +531,7 @@ export function CoursePlayer({
                       <div>
                         <div className="syllabus-item__name">{l.title}</div>
                         <div className="syllabus-item__meta">
-                          {l.type === "lab" ? "Live VM" : l.type[0].toUpperCase() + l.type.slice(1)} · {l.duration}
+                          {l.type === "lab" ? (l.live ? "Live VM" : "Hands-on drill") : l.type[0].toUpperCase() + l.type.slice(1)} · {l.duration}
                           {l.points ? ` · ${l.points} pts` : ""}
                         </div>
                       </div>
@@ -453,7 +631,7 @@ export function CoursePlayer({
           </>
         )}
 
-        {lesson.type === "lab" && lab && (
+        {lesson.type === "lab" && lesson.live && lab && (
           <div className="lab-stack">
             <LabHud status={lab.status} elapsedSeconds={lab.elapsedSeconds} onStopAndReset={lab.onStopAndReset} />
             <AlertBanner status={lab.status} />
@@ -475,11 +653,27 @@ export function CoursePlayer({
               onSubmitCheckpoint={lab.onSubmitCheckpoint}
               onSimulateMitigation={lab.onLiveMitigate}
               onReplay={() => lab.onSpawnBox(lab.status.boxId || "bulwark")}
-              onOpenOffense={() => go(next ? next.id : lesson.id)}
+              onOpenOffense={() => { onMarkComplete(lesson.id); go(next ? next.id : lesson.id); }}
               onOpenVideo={() => go("m1-what-is-dos")}
               onCopyText={lab.onCopyText}
             />
+            {lesson.gate && (
+              <aside className="lesson-panel" aria-label="Lab debrief">
+                <div className="lesson-panel__body">
+                  <LabGate gate={lesson.gate} done={isDone} onPass={() => onMarkComplete(lesson.id)} />
+                </div>
+              </aside>
+            )}
           </div>
+        )}
+
+        {lesson.type === "lab" && !lesson.live && (
+          <PracticeLab
+            lesson={lesson}
+            onCopyText={lab?.onCopyText}
+            done={isDone}
+            onComplete={() => onMarkComplete(lesson.id)}
+          />
         )}
 
         {lesson.type === "exam" && (
@@ -517,9 +711,14 @@ export function CoursePlayer({
                 {isDone ? "Completed ✓" : "Mark complete"}
               </button>
             )}
-            {next && (
+            {next && lesson.type === "lab" && !isDone && (
+              <button type="button" className="btn btn--primary" disabled title="Finish the lab mission to continue">
+                Finish the lab to continue →
+              </button>
+            )}
+            {next && !(lesson.type === "lab" && !isDone) && (
               <button type="button" className="btn btn--primary" onClick={completeAndNext}>
-                {lesson.type === "lab" || lesson.type === "certificate" ? "Next" : "Complete & continue"} →
+                {lesson.type === "certificate" ? "Next" : "Complete & continue"} →
               </button>
             )}
             {!next && (
