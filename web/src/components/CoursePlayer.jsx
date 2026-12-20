@@ -634,49 +634,59 @@ export function CoursePlayer({
           </>
         )}
 
-        {lesson.type === "lab" && lesson.live && lab && (
+        {lesson.type === "lab" && (
           <div className="lab-stack">
-            <LabHud status={lab.status} elapsedSeconds={lab.elapsedSeconds} onStopAndReset={lab.onStopAndReset} />
-            <AlertBanner status={lab.status} />
-            {lab.status.boxState === "stopped" && (
-              <div className="ds-card" style={{ padding: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-                <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-                  The Bulwark VM is not running yet. Spawn it to begin the live defense.
-                </span>
-                <button type="button" className="btn btn--primary" onClick={() => lab.onSpawnBox("bulwark")}>
-                  Spawn Bulwark ↗
-                </button>
-              </div>
+            {/* Every lab opens on the live Windows VM: the student spawns the
+                Bulwark box and watches its desktop streamed in, then works the
+                lab's own mission below. */}
+            {lab && (
+              <>
+                <LabHud status={lab.status} elapsedSeconds={lab.elapsedSeconds} onStopAndReset={lab.onStopAndReset} />
+                <AlertBanner status={lab.status} />
+                {lab.status.boxState === "stopped" && (
+                  <div className="ds-card" style={{ padding: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                    <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                      The Bulwark Windows VM is not running yet. Spawn it to open the live desktop for this lab.
+                    </span>
+                    <button type="button" className="btn btn--primary" onClick={() => lab.onSpawnBox("bulwark")}>
+                      Spawn Bulwark ↗
+                    </button>
+                  </div>
+                )}
+                <VmMonitor status={lab.status} onRespawn={() => lab.onSpawnBox(lab.status.boxId || "bulwark")} onLiveMitigate={lab.onLiveMitigate} />
+              </>
             )}
-            <VmMonitor status={lab.status} onRespawn={() => lab.onSpawnBox(lab.status.boxId || "bulwark")} onLiveMitigate={lab.onLiveMitigate} />
-            <DefenseLessonPanel
-              status={lab.status}
-              elapsedSeconds={lab.elapsedSeconds}
-              onChangeStep={lab.onChangeStep}
-              onSubmitCheckpoint={lab.onSubmitCheckpoint}
-              onSimulateMitigation={lab.onLiveMitigate}
-              onReplay={() => lab.onSpawnBox(lab.status.boxId || "bulwark")}
-              onOpenOffense={() => { onMarkComplete(lesson.id); go(next ? next.id : lesson.id); }}
-              onOpenVideo={() => go("m1-what-is-dos")}
-              onCopyText={lab.onCopyText}
-            />
-            {lesson.gate && (
-              <aside className="lesson-panel" aria-label="Lab debrief">
-                <div className="lesson-panel__body">
-                  <LabGate gate={lesson.gate} done={isDone} onPass={() => onMarkComplete(lesson.id)} />
-                </div>
-              </aside>
+
+            {lesson.live && lab ? (
+              <>
+                <DefenseLessonPanel
+                  status={lab.status}
+                  elapsedSeconds={lab.elapsedSeconds}
+                  onChangeStep={lab.onChangeStep}
+                  onSubmitCheckpoint={lab.onSubmitCheckpoint}
+                  onSimulateMitigation={lab.onLiveMitigate}
+                  onReplay={() => lab.onSpawnBox(lab.status.boxId || "bulwark")}
+                  onOpenOffense={() => { onMarkComplete(lesson.id); go(next ? next.id : lesson.id); }}
+                  onOpenVideo={() => go("m1-what-is-dos")}
+                  onCopyText={lab.onCopyText}
+                />
+                {lesson.gate && (
+                  <aside className="lesson-panel" aria-label="Lab debrief">
+                    <div className="lesson-panel__body">
+                      <LabGate gate={lesson.gate} done={isDone} onPass={() => onMarkComplete(lesson.id)} />
+                    </div>
+                  </aside>
+                )}
+              </>
+            ) : (
+              <PracticeLab
+                lesson={lesson}
+                onCopyText={lab?.onCopyText}
+                done={isDone}
+                onComplete={() => onMarkComplete(lesson.id)}
+              />
             )}
           </div>
-        )}
-
-        {lesson.type === "lab" && !lesson.live && (
-          <PracticeLab
-            lesson={lesson}
-            onCopyText={lab?.onCopyText}
-            done={isDone}
-            onComplete={() => onMarkComplete(lesson.id)}
-          />
         )}
 
         {lesson.type === "exam" && (
