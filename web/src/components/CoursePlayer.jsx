@@ -469,7 +469,10 @@ export function CoursePlayer({
 
   const stageRef = useRef(null);
   useEffect(() => {
-    if (stageRef.current) stageRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    // The window is the scroll container (not .course-stage), so after the
+    // syllabus is scrolled down and a lesson is picked, move the viewport back
+    // to the top — otherwise the new lesson opens off-screen and looks stuck.
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [lesson.id]);
 
   const totalDone = completedIds.length;
