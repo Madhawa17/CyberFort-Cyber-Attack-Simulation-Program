@@ -566,7 +566,25 @@ export function CoursePlayer({
         {lesson.type === "observe" && (
           <>
             {lesson.intro && <p className="course-lede">{lesson.intro}</p>}
-            <AttackShowcase />
+            {lesson.live && lab ? (
+              <div className="lab-stack">
+                <LabHud status={lab.status} elapsedSeconds={lab.elapsedSeconds} onStopAndReset={lab.onStopAndReset} />
+                <AlertBanner status={lab.status} />
+                {lab.status.boxState === "stopped" && (
+                  <div className="ds-card" style={{ padding: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                    <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                      Spawn the Bulwark Windows VM to watch the real attack hit its desktop live.
+                    </span>
+                    <button type="button" className="btn btn--primary" onClick={() => lab.onSpawnBox("bulwark")}>
+                      Spawn Bulwark ↗
+                    </button>
+                  </div>
+                )}
+                <VmMonitor status={lab.status} onRespawn={() => lab.onSpawnBox(lab.status.boxId || "bulwark")} onLiveMitigate={lab.onLiveMitigate} />
+              </div>
+            ) : (
+              <AttackShowcase />
+            )}
             {lesson.points && (
               <ul className="course-bullets">
                 {lesson.points.map((p, i) => <li key={i}>{p}</li>)}

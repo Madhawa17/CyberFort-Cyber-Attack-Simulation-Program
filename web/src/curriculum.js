@@ -29,10 +29,11 @@ export const MODULES = [
       {
         id: "m1-see-attack",
         type: "observe",
+        live: true,
         title: "See the Attack in Action",
         duration: "3 min",
         intro:
-          "Before any theory, watch what a denial-of-service attack actually looks like. Below is the kind of live traffic monitor you will see on the target desktop during the lab — a single source hammering the host with thousands of packets per second until real users can no longer get through.",
+          "Before any theory, watch what a denial-of-service attack actually looks like. Spawn the Bulwark Windows VM below and watch the real UDP flood hit it live — a single source hammering the host with thousands of packets per second until real users can no longer get through.",
         points: [
           "A single source IP is sending a flood of packets to one host.",
           "The inbound packet rate spikes far above normal traffic.",
