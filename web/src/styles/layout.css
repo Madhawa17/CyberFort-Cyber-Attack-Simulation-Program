@@ -500,3 +500,10 @@
     display: none;
   }
 }
+
+/* Ops Log: stack the sessions table and leaderboard on narrow screens. */
+@media (max-width: 900px) {
+  .opslog-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

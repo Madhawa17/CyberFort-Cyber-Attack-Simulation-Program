@@ -314,10 +314,31 @@ def stop_lab(lab_id):
 
 import boxes  # noqa: E402  (kept next to the engine that uses it)
 import lesson  # noqa: E402  (guided-lesson layer over defense boxes)
+import database  # noqa: E402  (durable record of every attack-lab run)
 from flask import redirect, request  # noqa: E402
+
+# Create the SQLite schema (and seed demo history) once at import time. Durable
+# records are a best-effort side channel to the live RANGE dict: if the DB is
+# unavailable the lab must still run, so every call site below is guarded.
+try:
+    database.init_db()
+    DB_AVAILABLE = True
+except Exception as _db_exc:  # pragma: no cover - disk/permission edge cases
+    DB_AVAILABLE = False
+    print(f"[app] database unavailable, history disabled: {_db_exc}")
 
 RANGE = {}
 _range_lock = threading.Lock()
+
+
+def _db_log(event_type: str, detail: str | None = None, pps: int | None = None):
+    """Append a timeline event for the current lab run (best-effort)."""
+    if not DB_AVAILABLE:
+        return
+    try:
+        database.log_event(RANGE.get("db_session_id"), event_type, detail, pps)
+    except Exception as exc:
+        print(f"[db:log] {exc}")
 
 
 def _range_reset():
@@ -331,6 +352,9 @@ def _range_reset():
         # is the raw definition; `index` is the current step; `done` holds the
         # ids of completed steps.
         lesson_segments=None, lesson_index=0, lesson_done=[],
+        # id of the row in the SQLite lab_sessions table for this run (None
+        # until a defense lab is spawned), used to append timeline events.
+        db_session_id=None,
     )
 
 
@@ -369,6 +393,8 @@ def _range_launch_attack():
         target_ip = RANGE.get("target_runtime_ip") or cfg["target_ip"]
         vm_lab.launch_attack(target_ip)
         RANGE["attack_live"] = True
+        _db_log("attack_start", f"UDP flood launched at {target_ip}",
+                pps=config.VM_LAB["attack_rate_pps"])
         # Pop the "UNDER ATTACK" widget on the target desktop so the student
         # sees the flood immediately (best-effort — never fail the attack on it).
         try:
@@ -395,6 +421,7 @@ def _range_launch_attack():
 def _range_mark_attack_done():
     vm_lab.stop_attack()
     RANGE["attack_live"] = False
+    _db_log("attack_stop", "Flood window ended")
     cfg = config.VM_LAB
     box = boxes.BOX_BY_ID.get(RANGE["box_id"]) or {}
     try:
@@ -419,6 +446,8 @@ def _range_defense_checker():
                 RANGE["objective"]["status"] = "solved"
                 RANGE["score"] += RANGE["objective"]["points"]
                 RANGE["message"] = "Mitigation detected — box held!"
+                _db_log("mitigation_detected",
+                        "Firewall block rule detected on the target")
                 break
         except Exception as exc:
             print(f"[range:checker] {exc}")
@@ -462,6 +491,8 @@ def _range_lesson_worker():
                 if RANGE.get("objective"):
                     RANGE["objective"]["status"] = "solved"
                 RANGE["message"] = "Mitigation detected — box held!"
+                _db_log("mitigation_detected",
+                        "Firewall block rule detected on the target")
         time.sleep(poll)
 
 
@@ -602,6 +633,25 @@ def _range_stop():
     if not RANGE.get("active") and RANGE.get("status") == "idle":
         return
     box = boxes.BOX_BY_ID.get(RANGE.get("box_id")) or {}
+    # Close out the durable record while the run's state is still intact (the
+    # reset below wipes it). Outcome is read from whether the box was held.
+    if DB_AVAILABLE and RANGE.get("db_session_id"):
+        held = bool(RANGE.get("objective")
+                    and RANGE["objective"]["status"] == "solved")
+        elapsed = 0
+        if RANGE.get("started_at"):
+            elapsed = (datetime.utcnow()
+                       - datetime.fromisoformat(RANGE["started_at"])).total_seconds()
+        if held:
+            outcome = "mitigated"
+        elif elapsed >= config.VM_LAB["lab_time_limit_minutes"] * 60 - 5:
+            outcome = "timeout"
+        else:
+            outcome = "stopped"
+        try:
+            database.finish_session(RANGE["db_session_id"], outcome, RANGE.get("score", 0))
+        except Exception as exc:
+            print(f"[db:finish] {exc}")
     RANGE["active"] = False
     RANGE["status"] = "stopping"
     RANGE["attack_live"] = False
@@ -948,6 +998,14 @@ def fe_spawn():
             status="booting", started_at=datetime.utcnow().isoformat(),
             message="Queued…",
         )
+    # Open a durable record for this run (defense labs = the DoS attack demo).
+    if DB_AVAILABLE and box["type"] == "defense":
+        try:
+            RANGE["db_session_id"] = database.start_session(
+                box_id, box["name"], box["target_ip"], box["attacker_ip"],
+            )
+        except Exception as exc:
+            print(f"[db:start] {exc}")
     threading.Thread(target=_range_boot, args=(box_id,), daemon=True).start()
     return jsonify(_fe_status_dict())
 
@@ -976,6 +1034,7 @@ def fe_checkpoint():
     expected = config.VM_LAB["attacker_ip"]
     if answer == expected:
         _FE["checkpoint_solved"] = True
+        _db_log("checkpoint_solved", f"Attacker IP {expected} identified")
         return jsonify({"ok": True,
                         "message": f"Correct — {expected} is the flood source. +25 pts.",
                         "status": _fe_status_dict()})
@@ -995,6 +1054,7 @@ def fe_mitigate():
         RANGE["score"] = RANGE["objective"]["points"]
     else:
         _FE["override_held"] = True
+    _db_log("mitigation_detected", "Block confirmed (presenter override)")
     return jsonify({"ok": True, "awarded": 100, "status": _fe_status_dict()})
 
 
@@ -1059,6 +1119,47 @@ def fe_telemetry():
         "attacksMitigatedToday": 1894 + (1 if st["mitigated"] else 0),
         "wall": wall,
     })
+
+
+@app.route("/api/fe/history")
+def fe_history():
+    """Recent attack-lab runs from the SQLite store, each with its event
+    timeline — this is the durable record behind the live lab."""
+    if not DB_AVAILABLE:
+        return jsonify({"sessions": [], "available": False})
+    try:
+        sessions = database.recent_sessions(limit=25)
+        for s in sessions:
+            s["events"] = database.session_events(s["id"])
+        return jsonify({"sessions": sessions, "available": True})
+    except Exception as exc:
+        print(f"[db:history] {exc}")
+        return jsonify({"sessions": [], "available": False})
+
+
+@app.route("/api/fe/leaderboard")
+def fe_leaderboard():
+    if not DB_AVAILABLE:
+        return jsonify({"leaderboard": [], "available": False})
+    try:
+        return jsonify({"leaderboard": database.leaderboard(limit=10),
+                        "available": True})
+    except Exception as exc:
+        print(f"[db:leaderboard] {exc}")
+        return jsonify({"leaderboard": [], "available": False})
+
+
+@app.route("/api/fe/stats")
+def fe_stats():
+    if not DB_AVAILABLE:
+        return jsonify({"available": False})
+    try:
+        out = database.stats()
+        out["available"] = True
+        return jsonify(out)
+    except Exception as exc:
+        print(f"[db:stats] {exc}")
+        return jsonify({"available": False})
 
 
 @app.route("/api/fe/growth")

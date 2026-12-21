@@ -191,6 +191,15 @@ export function TopBar({
             )}
           </div>
 
+          {/* OPS LOG (database-backed operations record) */}
+          <button
+            type="button"
+            className={`cp-nav-link ${activeView === "opslog" ? "is-active" : ""}`}
+            onClick={() => closeAnd(() => onNavigate("opslog"))}
+          >
+            <span>OPS LOG</span>
+          </button>
+
           {/* Attached Yellow CTA Block */}
           <button
             type="button"

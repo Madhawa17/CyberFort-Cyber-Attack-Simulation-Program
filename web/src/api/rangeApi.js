@@ -55,5 +55,9 @@ export const rangeApi = {
       body: JSON.stringify({ mode })
     }),
   getTelemetry: () => requestJson("/api/fe/telemetry"),
-  getGrowth: () => requestJson("/api/fe/growth")
+  getGrowth: () => requestJson("/api/fe/growth"),
+  // Durable attack-lab records from the SQLite store (see database.py).
+  getHistory: () => requestJson("/api/fe/history"),
+  getLeaderboard: () => requestJson("/api/fe/leaderboard"),
+  getStats: () => requestJson("/api/fe/stats")
 };

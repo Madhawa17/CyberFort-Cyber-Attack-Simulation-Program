@@ -6,6 +6,7 @@ import { HomeScreen } from "./components/HomeScreen";
 import { RangeScreen } from "./components/RangeScreen";
 import { ToastRegion } from "./components/ToastRegion";
 import { CoursePlayer } from "./components/CoursePlayer";
+import { OpsLogScreen } from "./components/OpsLogScreen";
 import { FIRST_LESSON_ID } from "./curriculum";
 
 const DEFAULT_STATUS = {
@@ -53,7 +54,7 @@ const DEFAULT_TELEMETRY = {
 };
 
 export default function App() {
-  const [activeView, setActiveView] = useState("home"); // home | course | range
+  const [activeView, setActiveView] = useState("home"); // home | course | range | opslog
   const [activeStage, setActiveStage] = useState(FIRST_LESSON_ID); // current lesson id
   const [theme, setTheme] = useState("volt"); // volt | cyan
   const [status, setStatus] = useState(DEFAULT_STATUS);
@@ -293,6 +294,8 @@ export default function App() {
             completedIds={completedIds}
           />
         )}
+
+        {activeView === "opslog" && <OpsLogScreen onNavigate={navigateTo} />}
       </div>
 
       <Footer

@@ -7,6 +7,11 @@ __pycache__/
 # Front-end build deps (installed with `npm install`, not committed)
 node_modules/
 
+# SQLite operations store — a runtime artifact, recreated and seeded on first
+# run by database.init_db(). Keep per-machine run history out of the repo.
+cyberfort.db
+*.db-journal
+
 # The separate backend that shipped inside "New folder" is NOT used — the real
 # CyberFort backend (app.py at the repo root) serves the React app. Keep it on
 # disk but out of the repo to avoid confusion over which backend is live.
