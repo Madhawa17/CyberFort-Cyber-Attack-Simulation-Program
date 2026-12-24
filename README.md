@@ -1,4 +1,4 @@
-# CyberFort — Live DoS Defense Cyber Range
+# CyberFort — Cyber Attack Simulation Program
 
 ![CyberFort Range](web/public/assets/hero-range-banner.jpg)
 
