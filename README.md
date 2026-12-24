@@ -1,5 +1,7 @@
 # CyberFort — Live DoS Defense Cyber Range
 
+![CyberFort Range](web/public/assets/hero-range-banner.jpg)
+
 CyberFort is a browser-based cybersecurity training platform (a "cyber range")
 built around one fully working, hands-on lab: **defending a real Windows VM
 against a live Denial-of-Service flood**.
@@ -16,6 +18,16 @@ recorded to a SQLite database and surfaced on an operations dashboard.
 > if it detects the VM can still reach the internet.
 
 ---
+
+## The lab: Bulwark
+
+<p align="center">
+  <img src="web/public/assets/box-defense-bulwark.jpg" alt="Bulwark — the Windows 10 defense box under a live flood" width="640">
+</p>
+
+**Bulwark** is the live defense box: a Windows 10 target holding under a real
+inbound flood (the red arrows) while the student raises a firewall block (the
+shield ring) to cut the attacker off.
 
 ## What it does
 
