@@ -19,15 +19,23 @@ recorded to a SQLite database and surfaced on an operations dashboard.
 
 ---
 
-## The lab: Bulwark
+## Screenshots
 
-<p align="center">
-  <img src="web/public/assets/box-defense-bulwark.jpg" alt="Bulwark — the Windows 10 defense box under a live flood" width="640">
-</p>
+**The live lab — "See the Attack in Action".** The first lesson spawns the real
+Bulwark Windows VM; the HUD shows the box state, elapsed time and score while the
+isolated lab comes up.
 
-**Bulwark** is the live defense box: a Windows 10 target holding under a real
-inbound flood (the red arrows) while the student raises a firewall block (the
-shield ring) to cut the attacker off.
+![See the Attack in Action lesson with the live Bulwark HUD](docs/screenshots/01-see-the-attack.png)
+
+**The target's Windows desktop, streamed into the browser** over noVNC — live and
+clickable, so the student defends from the machine under attack without leaving the
+page.
+
+![The target Windows 10 desktop streamed into the site](docs/screenshots/02-target-desktop.png)
+
+**The in-browser desktop stream connecting** as the isolated lab boots.
+
+![noVNC desktop stream connecting](docs/screenshots/03-live-stream.png)
 
 ## What it does
 
