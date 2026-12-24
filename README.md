@@ -2,15 +2,21 @@
 
 ![CyberFort Range](web/public/assets/hero-range-banner.jpg)
 
-CyberFort is a browser-based cybersecurity training platform (a "cyber range")
-built around one fully working, hands-on lab: **defending a real Windows VM
-against a live Denial-of-Service flood**.
+CyberFort is a browser-based **cyber attack simulation platform** — a full cyber
+range where students face real attacks against live virtual machines and defend
+them from inside the browser, scored on what they actually do.
 
-A student spawns a Windows 10 target VM, watches a real rate-limited UDP flood
-hit it over an isolated host-only network — streamed live into the browser —
-identifies the attacker's IP, and blocks it with a Windows Firewall rule. The
-platform detects the real block inside the VM and scores it. Every run is
-recorded to a SQLite database and surfaced on an operations dashboard.
+Its flagship simulation is a live **Denial-of-Service** lab: a student spawns a
+Windows 10 target VM, watches a real rate-limited UDP flood hit it over an
+isolated host-only network — streamed live into the browser — identifies the
+attacker's IP, and blocks it with a Windows Firewall rule. The platform detects
+the real block inside the VM and scores it. Every run is recorded to a SQLite
+database and surfaced on an operations dashboard.
+
+Around that live engine sits a guided, multi-module curriculum and a library of
+attack simulations — DoS defense, phishing, DNS poisoning, malware triage,
+SSH brute-force and Active Directory lateral movement — so trainees progress
+from theory to hands-on defense across the major attack classes.
 
 > **Everything runs locally and stays local.** The target VM and the attacker
 > share a VirtualBox host-only network with no bridged/NAT adapter, so flood
@@ -54,6 +60,20 @@ page.
   its event timeline; an **Ops Log** dashboard shows stats, a run history with
   per-session timelines, and a defender leaderboard.
 
+## Attack simulations
+
+CyberFort ships a catalog of attack-and-defend modules across the major threat
+classes, each targeting its own virtual machine:
+
+| Module | Target | Type | What the trainee does |
+|--------|--------|------|-----------------------|
+| **Bulwark** — DoS defense | Windows 10 | Defense | Block a live UDP flood with the Windows Firewall *(flagship live lab)* |
+| **Anglerfish** — Phishing | Web / Email | Offense | Spot a spoofed sender and lookalike lure before submitting |
+| **Hollowroot** — DNS attacks | Linux / BIND | Defense | Detect cache poisoning and lock the resolver to trusted upstreams |
+| **Cindershell** — Malware triage | Windows 10 | Defense | Kill a dropper's process and remove its scheduled task |
+| **Bastion Gate** — Brute-force | Ubuntu 22.04 | Defense | Catch an SSH brute-force in the logs and lock down sshd / UFW |
+| **Ironclad DC** — AD lateral movement | Windows Server 2019 | Defense | Contain SMB lateral movement and kill a rogue scheduled task |
+
 ## Architecture
 
 | Layer        | Tech                                   | Role |
@@ -73,7 +93,7 @@ dict; `database.py` adds the durable record alongside it.
 ```
 app.py          Flask app: routes, lab lifecycle, attack + checker logic
 vm_lab.py       VirtualBox orchestration (boot, isolation check, attack, VNC bridge)
-boxes.py        The challenge catalog (the one real box: Bulwark / Windows 10)
+boxes.py        The attack-box catalog (Bulwark, Anglerfish, Hollowroot, …)
 lesson.py       Guided-lesson layer over the defense box
 database.py     SQLite persistence: lab_sessions + attack_events, stats, leaderboard
 config.py       Environment config (VM names, IPs, timing, credentials via env vars)
